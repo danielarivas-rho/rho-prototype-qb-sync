@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Handoff — Invoicing × QuickBooks Sync</title>
+<link rel="stylesheet" href="rho-shared.css">
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+<style>
+body { background: var(--bg-page); }
+
+/* ─── Header ─── */
+.handoff-hero {
+  background: var(--fg-strong);
+  padding: 40px 48px 36px;
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 32px;
+}
+.hero-label { font-size: 11px; font-weight: 700; color: var(--fg-brand); text-transform: uppercase; letter-spacing: .1em; margin-bottom: 10px; }
+.hero-title { font-family: var(--font-heading); font-size: 32px; font-weight: 700; color: #fff; letter-spacing: -.4px; line-height: 1.1; margin-bottom: 8px; }
+.hero-sub { font-size: 14px; color: rgba(255,255,255,.5); line-height: 1.55; max-width: 560px; }
+.hero-meta { text-align: right; flex-shrink: 0; }
+.hero-meta-row { font-size: 12px; color: rgba(255,255,255,.4); margin-bottom: 4px; }
+.hero-meta-row strong { color: rgba(255,255,255,.7); font-weight: 500; }
+.hero-links { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; justify-content: flex-end; }
+.hero-link {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 7px 14px; border-radius: var(--r-pill); font-size: 12.5px; font-weight: 500;
+  text-decoration: none; transition: opacity .12s;
+}
+.hero-link:hover { opacity: .8; }
+.hero-link.primary { background: var(--fg-brand); color: var(--fg-strong); }
+.hero-link.secondary { background: rgba(255,255,255,.1); color: rgba(255,255,255,.8); }
+
+/* ─── Body layout ─── */
+.body-wrap { max-width: 1100px; margin: 0 auto; padding: 40px 48px 80px; }
+
+/* ─── Section headings ─── */
+.section-label {
+  font-size: 10.5px; font-weight: 700; color: var(--fg-light);
+  text-transform: uppercase; letter-spacing: .09em;
+  display: flex; align-items: center; gap: 10px; margin-bottom: 18px; margin-top: 48px;
+}
+.section-label::after { content: ''; flex: 1; height: 1px; background: var(--bg-border); }
+.section-label:first-child { margin-top: 0; }
+
+/* ─── Summary bar ─── */
+.summary-bar {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 40px;
+}
+.summary-card {
+  background: var(--bg-white); border: 1px solid var(--bg-border); border-radius: var(--r-xl);
+  padding: 16px 20px;
+}
+.summary-num { font-family: var(--font-heading); font-size: 28px; font-weight: 700; color: var(--fg-strong); line-height: 1; margin-bottom: 4px; }
+.summary-desc { font-size: 12.5px; color: var(--fg-light); line-height: 1.4; }
+
+/* ─── Flow stages ─── */
+.flow-stages { display: flex; flex-direction: column; gap: 12px; }
+.stage {
+  background: var(--bg-white); border: 1px solid var(--bg-border); border-radius: var(--r-xl);
+  overflow: hidden;
+}
+.stage-header {
+  display: flex; align-items: center; gap: 14px;
+  padding: 16px 20px; border-bottom: 1px solid var(--bg-border);
+}
+.stage-num {
+  width: 28px; height: 28px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700; color: #fff; flex-shrink: 0;
+}
+.stage-title { font-size: 14px; font-weight: 600; color: var(--fg-strong); flex: 1; }
+.stage-body { padding: 16px 20px; }
+
+/* ─── Screens grid ─── */
+.screens { display: flex; flex-wrap: wrap; gap: 10px; }
+.screen-card {
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 12px 14px; background: var(--bg-subtle);
+  border: 1px solid var(--bg-border); border-radius: var(--r-lg);
+  text-decoration: none; min-width: 200px; flex: 1;
+  transition: box-shadow .12s, border-color .12s;
+}
+.screen-card:hover { box-shadow: var(--shadow-sm); border-color: var(--fg-subdued); }
+.screen-card-num { font-size: 11px; font-weight: 600; color: var(--fg-light); }
+.screen-card-name { font-size: 13px; font-weight: 500; color: var(--fg-strong); }
+.screen-card-desc { font-size: 12px; color: var(--fg-light); line-height: 1.4; }
+.screen-card-tag {
+  align-self: flex-start; margin-top: 4px;
+  font-size: 10.5px; font-weight: 500; padding: 2px 7px; border-radius: var(--r-pill);
+}
+
+/* ─── New vs unchanged ─── */
+.tag-new      { background: var(--bg-brand-light);  color: var(--fg-positive); }
+.tag-updated  { background: var(--bg-warn-light);   color: var(--fg-warning); }
+.tag-existing { background: var(--bg-subtle);       color: var(--fg-light); border: 1px solid var(--bg-border); }
+
+/* ─── Spec table ─── */
+.spec-table { width: 100%; border-collapse: collapse; margin-top: 4px; }
+.spec-table th { font-size: 11px; font-weight: 600; color: var(--fg-light); text-transform: uppercase; letter-spacing: .05em; text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--bg-border); background: var(--bg-subtle); }
+.spec-table td { font-size: 13px; color: var(--fg-standard); padding: 10px 12px; border-bottom: 1px solid var(--bg-border-soft); vertical-align: top; }
+.spec-table tr:last-child td { border-bottom: none; }
+.spec-table td:first-child { font-weight: 500; color: var(--fg-strong); white-space: nowrap; }
+.editable { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--fg-positive); font-weight: 500; }
+.view-only { font-size: 12px; color: var(--fg-light); }
+
+/* ─── Reference cards ─── */
+.ref-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.ref-card {
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 16px 18px; background: var(--bg-white);
+  border: 1px solid var(--bg-border); border-radius: var(--r-xl);
+  text-decoration: none; transition: box-shadow .12s;
+}
+.ref-card:hover { box-shadow: var(--shadow-sm); }
+.ref-card-icon { width: 32px; height: 32px; border-radius: var(--r-md); display: flex; align-items: center; justify-content: center; }
+.ref-card-title { font-size: 13.5px; font-weight: 600; color: var(--fg-strong); }
+.ref-card-desc { font-size: 12.5px; color: var(--fg-light); line-height: 1.45; flex: 1; }
+.ref-card-link { font-size: 12.5px; font-weight: 500; color: var(--fg-brand-dark); display: flex; align-items: center; gap: 4px; }
+
+/* ─── Callouts ─── */
+.callout {
+  display: flex; gap: 10px; padding: 12px 16px;
+  border-radius: var(--r-lg); font-size: 13px; line-height: 1.55;
+  margin-top: 16px;
+}
+.callout.info { background: var(--bg-info-light); color: var(--fg-info); }
+.callout.warn { background: var(--bg-warn-light); color: var(--fg-warning); }
+.callout > i { flex-shrink: 0; margin-top: 2px; }
+
+/* ─── Implementation notes ─── */
+.impl-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.impl-list li {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 10px 14px; background: var(--bg-white);
+  border: 1px solid var(--bg-border); border-radius: var(--r-lg);
+  font-size: 13px; color: var(--fg-standard); line-height: 1.5;
+}
+.impl-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 5px; }
+.impl-dot.new      { background: var(--fg-brand); }
+.impl-dot.updated  { background: var(--fg-warning); }
+.impl-dot.existing { background: var(--fg-subdued); }
+
+/* Fix preview button inherits from rho-shared.css */
+</style>
+</head>
+<body>
+
+<!-- Fix preview -->
+<button id="proto-fix-btn" onclick="protoFixPreview()">⊞ Fix preview</button>
+<script>function protoFixPreview(){var b=document.getElementById("proto-fix-btn");try{window.resizeTo(1440,900);}catch(e){}document.documentElement.style.minWidth="1440px";b.classList.add("fixed");b.textContent="✓ Fixed";setTimeout(function(){b.classList.remove("fixed");b.textContent="⊞ Fix preview";document.documentElement.style.minWidth="";},2000);}</script>
+
+<!-- Hero -->
+<div class="handoff-hero">
+  <div>
+    <div class="hero-label">Design Handoff · Rho Accounting</div>
+    <div class="hero-title">Invoicing → QuickBooks Sync</div>
+    <div class="hero-sub">End-to-end feature for syncing invoices and invoice payment transactions into QuickBooks Online. When a transaction is matched to an invoice in Rho, it's reclassified as an Invoice Payment and both objects sync into QB — eliminating manual reconciliation.</div>
+  </div>
+  <div class="hero-meta">
+    <div class="hero-meta-row"><strong>Author</strong> Daniela Rivas</div>
+    <div class="hero-meta-row"><strong>Product area</strong> Accounting · Invoicing</div>
+    <div class="hero-meta-row"><strong>QB integration</strong> Direct (QBO REST API)</div>
+    <div class="hero-meta-row"><strong>Sync direction</strong> Rho → QuickBooks only</div>
+    <div class="hero-meta-row"><strong>Last updated</strong> June 2026</div>
+    <div class="hero-links">
+      <a href="qb-invoice-sync.html" class="hero-link primary"><i data-lucide="play" style="width:13px;height:13px"></i>Open prototype</a>
+      <a href="sync-statuses.html" class="hero-link secondary"><i data-lucide="layers" style="width:13px;height:13px"></i>Status components</a>
+      <a href="error-states.html" class="hero-link secondary"><i data-lucide="alert-triangle" style="width:13px;height:13px"></i>Error states</a>
+    </div>
+  </div>
+</div>
+
+<div class="body-wrap">
+
+  <!-- Summary bar -->
+  <div class="section-label" style="margin-top:36px">Overview</div>
+  <div class="summary-bar">
+    <div class="summary-card">
+      <div class="summary-num">3</div>
+      <div class="summary-desc">New settings<br>Accounting Settings: General, Recurring Syncs, Memo & Date</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-num">5</div>
+      <div class="summary-desc">Invoice modal states<br>New QB accordion with 9 sync state variants</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-num">6</div>
+      <div class="summary-desc">Drawer changes<br>New transaction type, QB attributes, sync states, error banners</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-num">2</div>
+      <div class="summary-desc">New sync badge variants<br>Update required (amber) · Syncing… (blue)</div>
+    </div>
+  </div>
+
+  <!-- Flow stages -->
+  <div class="section-label">User flow — 5 stages</div>
+  <div class="flow-stages">
+
+    <!-- Stage 1: Setup -->
+    <div class="stage">
+      <div class="stage-header">
+        <div class="stage-num" style="background:var(--fg-brand)">1</div>
+        <div>
+          <div class="stage-title">Setup — Accounting Settings</div>
+          <div style="font-size:12.5px;color:var(--fg-light)">One-time configuration. Required before invoice sync works.</div>
+        </div>
+      </div>
+      <div class="stage-body">
+        <div class="screens">
+          <a href="accounting-settings.html" class="screen-card">
+            <div class="screen-card-num">1.1</div>
+            <div class="screen-card-name">Settings — General</div>
+            <div class="screen-card-desc">Enable "Sync customers to QuickBooks" toggle</div>
+            <div class="screen-card-tag tag-new">New setting</div>
+          </a>
+          <a href="accounting-settings.html" class="screen-card">
+            <div class="screen-card-num">1.2</div>
+            <div class="screen-card-name">Settings — Recurring Syncs</div>
+            <div class="screen-card-desc">Enable "Sync invoice payments immediately on match"</div>
+            <div class="screen-card-tag tag-new">New setting</div>
+          </a>
+          <a href="accounting-settings.html" class="screen-card">
+            <div class="screen-card-num">1.3</div>
+            <div class="screen-card-name">Settings — Memo & Date</div>
+            <div class="screen-card-desc">"Invoice date in QuickBooks" — Send date vs Creation date</div>
+            <div class="screen-card-tag tag-new">New setting</div>
+          </a>
+        </div>
+        <div class="callout info" style="margin-top:14px">
+          <i data-lucide="info" style="width:14px;height:14px"></i>
+          <div><strong>Dependency:</strong> Customer sync must be enabled before invoices can sync. QB requires a Customer object to exist before an Invoice can be linked to it.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stage 2: Invoice created -->
+    <div class="stage">
+      <div class="stage-header">
+        <div class="stage-num" style="background:#6366f1">2</div>
+        <div>
+          <div class="stage-title">Invoice created and sent</div>
+          <div style="font-size:12.5px;color:var(--fg-light)">Invoice syncs to QB immediately on send. No user action needed after setup.</div>
+        </div>
+      </div>
+      <div class="stage-body">
+        <div class="screens">
+          <a href="invoicing.html" class="screen-card">
+            <div class="screen-card-num">2.1</div>
+            <div class="screen-card-name">Invoice list</div>
+            <div class="screen-card-desc">All statuses visible — Confirm payment, Overdue, Unpaid, Paid</div>
+            <div class="screen-card-tag tag-existing">Existing</div>
+          </a>
+          <a href="invoicing.html" class="screen-card">
+            <div class="screen-card-num">2.2</div>
+            <div class="screen-card-name">Invoice modal — Unpaid</div>
+            <div class="screen-card-desc">NEW: QB accordion shows "Invoice synced ✓" + info note</div>
+            <div class="screen-card-tag tag-new">New section</div>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stage 3: Payment received -->
+    <div class="stage">
+      <div class="stage-header">
+        <div class="stage-num" style="background:#f59e0b">3</div>
+        <div>
+          <div class="stage-title">Payment received — Confirm match</div>
+          <div style="font-size:12.5px;color:var(--fg-light)">Auto-match (happy path) or manual confirmation required before QB updates.</div>
+        </div>
+      </div>
+      <div class="stage-body">
+        <div class="screens">
+          <a href="invoicing.html" class="screen-card">
+            <div class="screen-card-num">3.1</div>
+            <div class="screen-card-name">Invoice list — Confirm payment</div>
+            <div class="screen-card-desc">Stat card highlighted. User clicks to open invoice.</div>
+            <div class="screen-card-tag tag-updated">Updated flow</div>
+          </a>
+          <a href="invoicing.html" class="screen-card">
+            <div class="screen-card-num">3.2</div>
+            <div class="screen-card-name">Invoice modal — Confirm payment</div>
+            <div class="screen-card-desc">Matched transaction card, "Confirm match" CTA, QB note</div>
+            <div class="screen-card-tag tag-new">New accordion</div>
+          </a>
+          <a href="invoicing.html" class="screen-card">
+            <div class="screen-card-num">3.3</div>
+            <div class="screen-card-name">Invoice modal — Paid + synced</div>
+            <div class="screen-card-desc">Invoice ✓ + Payment ✓ · QB attributes · View in QB link</div>
+            <div class="screen-card-tag tag-new">New section</div>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stage 4: Accounting dashboard -->
+    <div class="stage">
+      <div class="stage-header">
+        <div class="stage-num" style="background:#3b82f6">4</div>
+        <div>
+          <div class="stage-title">Accounting dashboard — Invoice Payment type</div>
+          <div style="font-size:12.5px;color:var(--fg-light)">Previously appeared as a generic deposit. Now shows as Invoice Payment with invoice reference.</div>
+        </div>
+      </div>
+      <div class="stage-body">
+        <div class="screens">
+          <a href="accounting.html" class="screen-card">
+            <div class="screen-card-num">4.1</div>
+            <div class="screen-card-name">Accounting dashboard</div>
+            <div class="screen-card-desc">Invoice Payment rows in table — green positive amount, invoice number sub-row</div>
+            <div class="screen-card-tag tag-updated">New tx type</div>
+          </a>
+          <a href="sync-statuses.html" class="screen-card">
+            <div class="screen-card-num">4.2</div>
+            <div class="screen-card-name">Sync status variants</div>
+            <div class="screen-card-desc">All 6 badge variants + new "Update required" + "Syncing…"</div>
+            <div class="screen-card-tag tag-new">New variants</div>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stage 5: Drawer -->
+    <div class="stage">
+      <div class="stage-header">
+        <div class="stage-num" style="background:#ef4444">5</div>
+        <div>
+          <div class="stage-title">Transaction drawer — Invoice Payment states</div>
+          <div style="font-size:12.5px;color:var(--fg-light)">QB attributes are income-side (not expense-side). New reclassification context note. Error banners consolidated into sync card.</div>
+        </div>
+      </div>
+      <div class="stage-body">
+        <div class="screens">
+          <a href="accounting.html" class="screen-card">
+            <div class="screen-card-num">5.1</div>
+            <div class="screen-card-name">Drawer — Not synced</div>
+            <div class="screen-card-desc">Income Account, Customer, Class, Date, Amount, Memo · Sync now · Skip toggle</div>
+            <div class="screen-card-tag tag-new">New fields</div>
+          </a>
+          <a href="accounting.html" class="screen-card">
+            <div class="screen-card-num">5.2</div>
+            <div class="screen-card-name">Drawer — Update required</div>
+            <div class="screen-card-desc">Reclassification note · "Re-sync now" · Tooltip warns deposit will be deleted</div>
+            <div class="screen-card-tag tag-new">New state</div>
+          </a>
+          <a href="accounting.html" class="screen-card">
+            <div class="screen-card-num">5.3</div>
+            <div class="screen-card-name">Drawer — Synced</div>
+            <div class="screen-card-desc">Synced Xh ago · View in QuickBooks · QB attributes populated</div>
+            <div class="screen-card-tag tag-updated">Updated attrs</div>
+          </a>
+          <a href="error-states.html" class="screen-card">
+            <div class="screen-card-num">5.4</div>
+            <div class="screen-card-name">Drawer — Sync error states</div>
+            <div class="screen-card-desc">Closed period · Invoice not in QB · Consolidated into sync card (no separate banner)</div>
+            <div class="screen-card-tag tag-updated">Redesigned</div>
+          </a>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- QB Attributes spec -->
+  <div class="section-label">QB Attributes — Invoice modal accordion</div>
+  <p style="font-size:13.5px;color:var(--fg-light);margin:0 0 16px;line-height:1.55">The QB accordion is a new section in the invoice modal ("Invoice accounting"), following the same pattern as "Bill accounting" on the AP side. It surfaces only attributes that need user input — not fields already shown in the invoice details or controlled by settings.</p>
+
+  <div style="background:var(--bg-white);border:1px solid var(--bg-border);border-radius:var(--r-xl);overflow:hidden;margin-bottom:8px">
+    <table class="spec-table">
+      <thead>
+        <tr>
+          <th>Field</th>
+          <th>Editable?</th>
+          <th>Source / default</th>
+          <th>When shown</th>
+          <th>QB object field</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Income account</td>
+          <td><span class="editable"><i data-lucide="pencil" style="width:12px;height:12px"></i>Editable dropdown</span></td>
+          <td>Mapping Rules → AR Ledger default</td>
+          <td>Always (when customer in QB)</td>
+          <td><code style="font-size:11.5px;background:var(--bg-subtle);padding:1px 5px;border-radius:3px">Line.AccountRef</code></td>
+        </tr>
+        <tr>
+          <td>Class</td>
+          <td><span class="editable"><i data-lucide="pencil" style="width:12px;height:12px"></i>Editable dropdown</span></td>
+          <td>No default — user sets per invoice</td>
+          <td>If QB Class is enabled in company QB settings</td>
+          <td><code style="font-size:11.5px;background:var(--bg-subtle);padding:1px 5px;border-radius:3px">ClassRef</code></td>
+        </tr>
+        <tr>
+          <td>Department <span style="font-size:11px;color:var(--fg-light)">(QB-side)</span></td>
+          <td><span class="editable"><i data-lucide="pencil" style="width:12px;height:12px"></i>Editable dropdown</span></td>
+          <td>No default</td>
+          <td>If QB Department is enabled in company QB settings</td>
+          <td><code style="font-size:11.5px;background:var(--bg-subtle);padding:1px 5px;border-radius:3px">DepartmentRef</code></td>
+        </tr>
+        <tr style="background:var(--bg-subtle)">
+          <td colspan="5" style="font-size:11.5px;color:var(--fg-light);padding:8px 12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em">Not shown — already surfaced elsewhere or automatic</td>
+        </tr>
+        <tr>
+          <td>Customer</td>
+          <td><span class="view-only">View only</span></td>
+          <td>Set by invoice customer field</td>
+          <td>Not shown in QB accordion (redundant)</td>
+          <td><code style="font-size:11.5px;background:var(--bg-subtle);padding:1px 5px;border-radius:3px">CustomerRef</code></td>
+        </tr>
+        <tr>
+          <td>Date</td>
+          <td><span class="view-only">Automatic</span></td>
+          <td>Settings → Memo & Date → "Invoice date in QB"</td>
+          <td>Not shown (controlled by setting)</td>
+          <td><code style="font-size:11.5px;background:var(--bg-subtle);padding:1px 5px;border-radius:3px">TxnDate</code></td>
+        </tr>
+        <tr>
+          <td>Note / CustomerMemo</td>
+          <td><span class="view-only">Set via invoice</span></td>
+          <td>Invoice "Note" field</td>
+          <td>Not shown (redundant with Note field)</td>
+          <td><code style="font-size:11.5px;background:var(--bg-subtle);padding:1px 5px;border-radius:3px">CustomerMemo</code></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- QB Attributes spec: Payment in drawer -->
+  <div class="section-label" style="margin-top:36px">QB Attributes — Transaction drawer (Invoice Payment)</div>
+  <p style="font-size:13.5px;color:var(--fg-light);margin:0 0 16px;line-height:1.55">The payment QB attributes live in the accounting drawer, not the invoice modal. This follows the bill payment pattern: bill modal → bill object; accounting drawer → payment object.</p>
+
+  <div style="background:var(--bg-white);border:1px solid var(--bg-border);border-radius:var(--r-xl);overflow:hidden;margin-bottom:8px">
+    <table class="spec-table">
+      <thead>
+        <tr>
+          <th>Field</th>
+          <th>Editable?</th>
+          <th>Source / default</th>
+          <th>QB object field</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Income account</td>
+          <td><span class="editable"><i data-lucide="pencil" style="width:12px;height:12px"></i>Editable dropdown</span></td>
+          <td>Mapping Rules → AR Ledger default</td>
+          <td><code style="font-size:11.5px;background:var(--bg-subtle);padding:1px 5px;border-radius:3px">Line.AccountRef</code></td>
+        </tr>
+        <tr>
+          <td>Customer</td>
+          <td><span class="view-only"><i data-lucide="lock" style="width:11px;height:11px"></i>View only</span></td>
+          <td>Inherited from linked invoice</td>
+          <td><code style="font-size:11.5px;background:var(--bg-subtle);padding:1px 5px;border-radius:3px">CustomerRef</code></td>
+        </tr>
+        <tr>
+          <td>Class</td>
+          <td><span class="editable"><i data-lucide="pencil" style="width:12px;height:12px"></i>Editable dropdown</span></td>
+          <td>No default</td>
+          <td><code style="font-size:11.5px;background:var(--bg-subtle);padding:1px 5px;border-radius:3px">ClassRef</code></td>
+        </tr>
+        <tr>
+          <td>Date</td>
+          <td><span class="view-only"><i data-lucide="lock" style="width:11px;height:11px"></i>View only</span></td>
+          <td>Settings → "Use settlement date"</td>
+          <td><code style="font-size:11.5px;background:var(--bg-subtle);padding:1px 5px;border-radius:3px">TxnDate</code></td>
+        </tr>
+        <tr>
+          <td>Amount</td>
+          <td><span class="view-only"><i data-lucide="lock" style="width:11px;height:11px"></i>View only</span></td>
+          <td>Transaction amount (exact match to invoice)</td>
+          <td><code style="font-size:11.5px;background:var(--bg-subtle);padding:1px 5px;border-radius:3px">TotalAmt</code></td>
+        </tr>
+        <tr>
+          <td>Memo</td>
+          <td><span class="editable"><i data-lucide="pencil" style="width:12px;height:12px"></i>Editable</span></td>
+          <td>ACH payment reference from payer. Controlled by Settings → "Sync memo to QB".</td>
+          <td><code style="font-size:11.5px;background:var(--bg-subtle);padding:1px 5px;border-radius:3px">PrivateNote</code></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Implementation notes -->
+  <div class="section-label" style="margin-top:36px">Implementation notes</div>
+  <ul class="impl-list">
+    <li><div class="impl-dot new"></div><div><strong>New:</strong> <code style="font-size:12px;background:var(--bg-subtle);padding:1px 5px;border-radius:3px">rho_invoice_payments</code> table links AR-matched invoice payments to their underlying Synapse transaction, so the correct QB object type is chosen at push time (Payment vs Deposit).</div></li>
+    <li><div class="impl-dot new"></div><div><strong>New:</strong> Invoice lifecycle events (<code style="font-size:12px;background:var(--bg-subtle);padding:1px 5px;border-radius:3px">InvoiceCreated</code>, <code style="font-size:12px">InvoiceUpdated</code>, <code style="font-size:12px">InvoiceCancelled</code>) consumed by pledge-api from Kafka → QB API calls. Event-driven, not batched.</div></li>
+    <li><div class="impl-dot new"></div><div><strong>New:</strong> Customer sync: <code style="font-size:12px;background:var(--bg-subtle);padding:1px 5px;border-radius:3px">AccountingMappingRule</code> with <code style="font-size:12px">rho_attribute_type=RHO_AR_CUSTOMER</code> links Rho customers to QB customers. QB requires <code style="font-size:12px">DisplayName</code> to be unique across Customers, Vendors, and Employees — collision appends " (Rho)" suffix.</div></li>
+    <li><div class="impl-dot updated"></div><div><strong>Updated:</strong> When a deposit is already synced and then matched to an invoice, pledge-api deletes the QB Deposit and re-pushes as a QB Payment with <code style="font-size:12px;background:var(--bg-subtle);padding:1px 5px;border-radius:3px">Line.LinkedTxn</code> to the Invoice. <strong>Fails silently if the accounting period is closed</strong> — this is the most critical error state.</div></li>
+    <li><div class="impl-dot updated"></div><div><strong>Updated:</strong> <code style="font-size:12px;background:var(--bg-subtle);padding:1px 5px;border-radius:3px">AccountingPush.pushed_as_type</code> records whether the transaction is in QB as <code style="font-size:12px">Deposit</code> or <code style="font-size:12px">Payment</code>. Updated in-place when a match arrives post-sync.</div></li>
+    <li><div class="impl-dot existing"></div><div><strong>Unchanged:</strong> No new ledger mapping needed at setup. Checking account ledger (already configured) handles the cash side. QB applies the AR account automatically from the Invoice object.</div></li>
+    <li><div class="impl-dot existing"></div><div><strong>Unchanged:</strong> Bank feed users are not affected — this only applies to Direct Integration (QB REST API). Invoice payments via bank feed remain as deposits reconciled manually in QB.</div></li>
+  </ul>
+
+  <!-- Open questions -->
+  <div class="callout warn" style="margin-top:24px">
+    <i data-lucide="alert-triangle" style="width:16px;height:16px"></i>
+    <div>
+      <strong>Open spec question (TBD before GA):</strong> What happens when an invoice is marked paid via "Mark as paid" (no matching Rho transaction)? Current options: (a) update QB Invoice to Paid without creating an InvoicePayment object, (b) create a QB Payment with no linked Rho transaction. Behavior is documented but not finalized. See tech spec §9.
+    </div>
+  </div>
+
+  <!-- Reference pages -->
+  <div class="section-label" style="margin-top:48px">Reference</div>
+  <div class="ref-grid">
+    <a href="qb-invoice-sync.html" class="ref-card">
+      <div class="ref-card-icon" style="background:var(--bg-brand-xlight)"><i data-lucide="play-circle" style="width:17px;height:17px;color:var(--fg-brand-dark)"></i></div>
+      <div class="ref-card-title">E2E Prototype</div>
+      <div class="ref-card-desc">Full navigable flow — Settings → Invoices → Accounting. All 18 screens across 5 stages.</div>
+      <div class="ref-card-link">Open prototype <i data-lucide="arrow-right" style="width:12px;height:12px"></i></div>
+    </a>
+    <a href="sync-statuses.html" class="ref-card">
+      <div class="ref-card-icon" style="background:var(--bg-info-light)"><i data-lucide="layers" style="width:17px;height:17px;color:var(--fg-info)"></i></div>
+      <div class="ref-card-title">Sync Status Components</div>
+      <div class="ref-card-desc">All 6 badge variants · 7 drawer sync card states · 9 QB accordion states — with exact DS class names.</div>
+      <div class="ref-card-link">View components <i data-lucide="arrow-right" style="width:12px;height:12px"></i></div>
+    </a>
+    <a href="error-states.html" class="ref-card">
+      <div class="ref-card-icon" style="background:var(--bg-error-light)"><i data-lucide="alert-circle" style="width:17px;height:17px;color:var(--fg-negative)"></i></div>
+      <div class="ref-card-title">Error States</div>
+      <div class="ref-card-desc">All error and exception states — closed period, invoice not in QB, customer not synced, connection broken. Includes silent V1 gaps.</div>
+      <div class="ref-card-link">View errors <i data-lucide="arrow-right" style="width:12px;height:12px"></i></div>
+    </a>
+    <a href="invoicing.html" class="ref-card">
+      <div class="ref-card-icon" style="background:var(--bg-purple-light)"><i data-lucide="file-text" style="width:17px;height:17px;color:var(--fg-purple)"></i></div>
+      <div class="ref-card-title">Invoice Modal</div>
+      <div class="ref-card-desc">All invoice states — Confirm payment, Unpaid, Paid + synced, Paid externally. QB accordion + "View transaction" cross-navigation.</div>
+      <div class="ref-card-link">Open invoices <i data-lucide="arrow-right" style="width:12px;height:12px"></i></div>
+    </a>
+    <a href="accounting.html" class="ref-card">
+      <div class="ref-card-icon" style="background:var(--bg-muted)"><i data-lucide="bar-chart-2" style="width:17px;height:17px;color:var(--fg-standard)"></i></div>
+      <div class="ref-card-title">Accounting Dashboard</div>
+      <div class="ref-card-desc">Invoice Payment transaction type · All sync state variants · Redesigned error drawer (no redundant banner).</div>
+      <div class="ref-card-link">Open dashboard <i data-lucide="arrow-right" style="width:12px;height:12px"></i></div>
+    </a>
+    <a href="accounting-settings.html" class="ref-card">
+      <div class="ref-card-icon" style="background:var(--bg-warn-light)"><i data-lucide="settings-2" style="width:17px;height:17px;color:var(--fg-warning)"></i></div>
+      <div class="ref-card-title">Accounting Settings</div>
+      <div class="ref-card-desc">3 new settings across General, Recurring Syncs, and Memo & Date Syncs tabs. A/B variant for customer sync toggle.</div>
+      <div class="ref-card-link">Open settings <i data-lucide="arrow-right" style="width:12px;height:12px"></i></div>
+    </a>
+  </div>
+
+  <div style="margin-top:48px;padding-top:24px;border-top:1px solid var(--bg-border);display:flex;align-items:center;justify-content:space-between">
+    <div style="font-size:12.5px;color:var(--fg-light)">Rho Prototype · Invoicing × QuickBooks Sync · June 2026</div>
+    <div style="font-size:12.5px;color:var(--fg-light)">Daniela Rivas · Product Design</div>
+  </div>
+
+</div>
+
+<script>lucide.createIcons();</script>
+</body>
+</html>

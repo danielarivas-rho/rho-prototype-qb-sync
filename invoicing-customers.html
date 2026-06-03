@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rho: Customers</title>
+<link rel="stylesheet" href="rho-shared.css">
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+<style>
+.customer-avatar {
+  width: 32px; height: 32px; border-radius: var(--r-pill);
+  font-size: 12px; font-weight: 600;
+  display: inline-flex; align-items: center; justify-content: center;
+  flex-shrink: 0; color: #fff;
+}
+.row-action {
+  width: 28px; height: 28px; border-radius: var(--r-md);
+  border: none; cursor: pointer; background: none;
+  display: flex; align-items: center; justify-content: center; color: var(--fg-light);
+}
+.row-action:hover { background: var(--bg-subtle); }
+.qb-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px; border-radius: var(--r-pill);
+  font-size: 11px; font-weight: 500;
+  background: var(--bg-brand-light); color: var(--fg-positive);
+}
+.qb-chip-no {
+  background: var(--bg-subtle); color: var(--fg-light);
+}
+</style>
+</head>
+<body>
+<div class="layout">
+
+  <!-- ══ SIDEBAR ══ -->
+  <nav class="sidebar">
+    <div class="sidebar-top">
+      <a class="logo" href="#">Rho</a>
+      <button class="sidebar-collapse"><i data-lucide="panel-left-close" style="width:15px;height:15px"></i></button>
+    </div>
+    <button class="org-switcher">
+      <div class="org-avatar">AQ</div>
+      <span class="org-name">AP QBO</span>
+      <i data-lucide="chevron-down" style="width:13px;height:13px;color:var(--fg-light)"></i>
+    </button>
+    <div class="nav">
+      <a class="nav-item" href="#"><i data-lucide="home" class="nav-icon"></i><span class="nav-label">Home</span></a>
+      <a class="nav-item" href="#"><i data-lucide="landmark" class="nav-icon"></i><span class="nav-label">Banking</span><i data-lucide="chevron-down" class="nav-chevron"></i></a>
+      <a class="nav-item" href="#"><i data-lucide="credit-card" class="nav-icon"></i><span class="nav-label">Cards</span><i data-lucide="chevron-down" class="nav-chevron"></i></a>
+      <a class="nav-item" href="#"><i data-lucide="users" class="nav-icon"></i><span class="nav-label">Vendors</span></a>
+      <a class="nav-item" href="#"><i data-lucide="bar-chart-2" class="nav-icon"></i><span class="nav-label">Reporting</span><i data-lucide="chevron-down" class="nav-chevron"></i></a>
+      <div class="nav-section-label">Workflows</div>
+      <a class="nav-item" style="color:var(--fg-brand-dark)" href="#">
+        <i data-lucide="file-text" class="nav-icon" style="color:var(--fg-brand)"></i>
+        <span class="nav-label">Invoicing</span>
+        <span class="nav-badge">New</span>
+        <i data-lucide="chevron-up" class="nav-chevron" style="color:var(--fg-brand)"></i>
+      </a>
+      <div class="nav-sub">
+        <a class="nav-item" href="invoicing.html">Invoices</a>
+        <a class="nav-item active" href="invoicing-customers.html">Customers</a>
+      </div>
+      <a class="nav-item" href="#"><i data-lucide="receipt" class="nav-icon"></i><span class="nav-label">Expenses</span><i data-lucide="chevron-down" class="nav-chevron"></i></a>
+      <a class="nav-item" href="#"><i data-lucide="rotate-ccw" class="nav-icon"></i><span class="nav-label">Reimbursements</span><i data-lucide="chevron-down" class="nav-chevron"></i></a>
+      <a class="nav-item" href="#"><i data-lucide="send" class="nav-icon"></i><span class="nav-label">Bill Pay</span><i data-lucide="chevron-down" class="nav-chevron"></i></a>
+      <a class="nav-item" href="accounting.html"><i data-lucide="book-open" class="nav-icon"></i><span class="nav-label">Accounting</span><i data-lucide="chevron-down" class="nav-chevron"></i></a>
+      <div class="nav-section-label">Administration</div>
+      <a class="nav-item" href="#"><i data-lucide="user-cog" class="nav-icon"></i><span class="nav-label">Users</span><i data-lucide="chevron-down" class="nav-chevron"></i></a>
+      <a class="nav-item" href="#"><i data-lucide="plug" class="nav-icon"></i><span class="nav-label">Integrations</span></a>
+      <a class="nav-item" href="#"><i data-lucide="gift" class="nav-icon"></i><span class="nav-label">Partner Perks</span></a>
+    </div>
+    <div class="sidebar-bottom">
+      <button class="nav-item" style="color:var(--fg-light)"><i data-lucide="help-circle" class="nav-icon"></i><span class="nav-label" style="font-size:13px">Help &amp; support</span></button>
+    </div>
+  </nav>
+
+  <!-- ══ MAIN ══ -->
+  <div class="main">
+    <div class="topbar">
+      <button class="topbar-earn"><i data-lucide="gift" style="width:13px;height:13px"></i>Earn $500</button>
+      <button class="topbar-btn"><i data-lucide="help-circle" style="width:14px;height:14px"></i>Help Center</button>
+      <button class="topbar-icon-btn"><i data-lucide="bell" style="width:15px;height:15px"></i><span class="notif-dot"></span></button>
+      <button class="user-btn">
+        <div class="user-avatar">DR</div>
+        <div><div class="user-name">Daniela Rivas</div><div class="user-role">Admin</div></div>
+        <i data-lucide="chevron-down" style="width:12px;height:12px;color:var(--fg-light)"></i>
+      </button>
+    </div>
+
+    <div class="page">
+      <div class="page-header">
+        <h1 class="page-title">Customers</h1>
+        <button class="btn btn-primary"><i data-lucide="plus" style="width:13px;height:13px"></i>Add customer</button>
+      </div>
+
+      <!-- TOOLBAR -->
+      <div class="toolbar" style="margin-bottom:10px">
+        <div class="search-wrap">
+          <i data-lucide="search" style="width:13px;height:13px;color:var(--fg-subdued);flex-shrink:0"></i>
+          <input type="text" placeholder="Search customers..." oninput="searchCust(event)">
+        </div>
+        <button class="btn"><i data-lucide="filter" style="width:13px;height:13px"></i>Filter</button>
+        <button class="btn"><i data-lucide="download" style="width:13px;height:13px"></i>Export</button>
+      </div>
+
+      <div class="table-container">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th><div class="cb"></div></th>
+                <th>Customer</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Open Invoices</th>
+                <th>Total Outstanding</th>
+                <th>QB Sync</th>
+                <th>Created</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="cust-tbody"></tbody>
+          </table>
+        </div>
+        <div class="pagination">
+          <div class="pagination-left">
+            Customers per page:
+            <button class="page-size-btn">25 <i data-lucide="chevron-down" style="width:11px;height:11px"></i></button>
+          </div>
+          <span id="cust-info">1–10 of 10 customers</span>
+          <div class="pagination-nav">
+            <span>1 of 1 page</span>
+            <button class="page-btn" disabled><i data-lucide="chevron-left" style="width:12px;height:12px"></i></button>
+            <button class="page-btn" disabled><i data-lucide="chevron-right" style="width:12px;height:12px"></i></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+lucide.createIcons();
+
+const VC=['#7B5CF0','#E74C8B','#06BC9A','#F39C12','#3498DB','#E67E22','#9B59B6','#1ABC9C','#E74C3C','#2980B9'];
+const vc=n=>{let h=0;for(let c of n)h=(h*31+c.charCodeAt(0))&0xFF;return VC[h%VC.length];};
+const ini=n=>{const w=n.trim().split(/\s+/);return w.length>=2?(w[0][0]+w[w.length-1][0]).toUpperCase():n.slice(0,2).toUpperCase();};
+
+const CUSTS=[
+  {name:'Target',             email:'ar@target.com',         phone:'612-555-0100',openInv:2, outstanding:'$53,001.69',qbSync:true, created:'Jan 12, 2026'},
+  {name:'Vertex Analytics LLC',email:'billing@vertexanalytics.io',phone:'—',      openInv:18,outstanding:'$12,500.00',qbSync:true, created:'Jan 15, 2026'},
+  {name:'NEW TEST CUSTOMER',  email:'test@newcustomer.com',  phone:'—',           openInv:4, outstanding:'$7,323.00', qbSync:false,created:'Apr 10, 2026'},
+  {name:'konrad test',        email:'konrad@example.com',    phone:'—',           openInv:1, outstanding:'$11,495.82',qbSync:true, created:'Mar 01, 2026'},
+  {name:'something cool',     email:'hello@somethingcool.co',phone:'310-555-0122',openInv:1, outstanding:'$1,713.42', qbSync:true, created:'Feb 18, 2026'},
+  {name:'riley',              email:'riley@example.com',     phone:'—',           openInv:1, outstanding:'$500.00',  qbSync:false,created:'Apr 20, 2026'},
+  {name:'maciej customer',    email:'maciej@example.com',    phone:'—',           openInv:1, outstanding:'$500.00',  qbSync:false,created:'Apr 07, 2026'},
+  {name:'looooooooooooooooooooooong',email:'long@example.com',phone:'—',          openInv:2, outstanding:'$5,500.00', qbSync:true, created:'Apr 01, 2026'},
+  {name:'no email customer',  email:'—',                     phone:'—',           openInv:2, outstanding:'$1,000.00', qbSync:false,created:'Apr 15, 2026'},
+  {name:'mnmnmnmnm',          email:'mn@example.com',        phone:'—',           openInv:1, outstanding:'$1,500.00', qbSync:false,created:'Apr 14, 2026'},
+];
+
+let custSearch='';
+let highlightedCust='';
+
+function renderCusts(rows){
+  document.getElementById('cust-tbody').innerHTML=rows.map(c=>{
+    const isHighlighted=c.name===highlightedCust;
+    return `
+    <tr id="cust-row-${c.name.replace(/\s+/g,'-')}" style="cursor:pointer${isHighlighted?';background:var(--bg-brand-xlight);outline:2px solid var(--fg-brand);outline-offset:-2px;border-radius:var(--r-md)':''}" onclick="openCustomerInvoices('${c.name}')">
+      <td onclick="event.stopPropagation()"><div class="cb"></div></td>
+      <td>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div class="customer-avatar" style="background:${vc(c.name)}">${ini(c.name)}</div>
+          <span style="font-weight:500;font-size:13px;max-width:160px;overflow:hidden;text-overflow:ellipsis">${c.name}</span>
+        </div>
+      </td>
+      <td style="font-size:12.5px;color:var(--fg-standard)">${c.email}</td>
+      <td style="font-size:12.5px;color:var(--fg-light)">${c.phone}</td>
+      <td style="font-size:13px;font-weight:500;text-align:right;padding-right:20px">
+        <a href="invoicing.html?customer=${encodeURIComponent(c.name)}" class="link" onclick="event.stopPropagation()" style="color:var(--fg-brand-dark)">${c.openInv}</a>
+      </td>
+      <td style="font-size:13px;font-weight:500;font-variant-numeric:tabular-nums">${c.outstanding}</td>
+      <td>
+        <span class="qb-chip${c.qbSync?'':' qb-chip-no'}">
+          ${c.qbSync?'<i data-lucide="check" style="width:10px;height:10px"></i>Synced to QB':'Not synced'}
+        </span>
+      </td>
+      <td style="font-size:12.5px;color:var(--fg-light)">${c.created}</td>
+      <td onclick="event.stopPropagation()">
+        <button class="row-action"><i data-lucide="more-horizontal" style="width:14px;height:14px"></i></button>
+      </td>
+    </tr>`;
+  }).join('');
+  document.getElementById('cust-info').textContent=`1–${rows.length} of ${rows.length} customers`;
+  lucide.createIcons();
+
+  // Scroll highlighted row into view
+  if(highlightedCust){
+    const row=document.getElementById('cust-row-'+highlightedCust.replace(/\s+/g,'-'));
+    if(row) setTimeout(()=>row.scrollIntoView({behavior:'smooth',block:'center'}),150);
+  }
+}
+function openCustomerInvoices(name){
+  window.location.href='invoicing.html?customer='+encodeURIComponent(name);
+}
+function searchCust(e){custSearch=e.target.value.toLowerCase();renderCusts(CUSTS.filter(c=>c.name.toLowerCase().includes(custSearch)||c.email.toLowerCase().includes(custSearch)));}
+
+/* Deep-link: ?customer=Vertex+Analytics+LLC highlights that row */
+(function(){
+  const p=new URLSearchParams(window.location.search);
+  const c=p.get('customer');
+  if(c) highlightedCust=decodeURIComponent(c);
+})();
+
+renderCusts(CUSTS);
+</script>
+<button id="proto-fix-btn" onclick="protoFixPreview()">⊞ Fix preview</button><script>function protoFixPreview(){var b=document.getElementById("proto-fix-btn");try{window.resizeTo(1440,900);}catch(e){}document.documentElement.style.minWidth="1440px";b.classList.add("fixed");b.textContent="✓ Fixed";setTimeout(function(){b.classList.remove("fixed");b.textContent="Fix preview";document.documentElement.style.minWidth="";},2000);}</script></body>
+</html>

@@ -1,0 +1,1867 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rho — Attributes (Prototype)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      /* ── Rho Design System ──────────────────── */
+      /* Mint Teal — primary action & brand accent  */
+      --teal:       #6af3d9;
+      --teal-hover: #52ddc4;
+      --teal-100:   rgba(106,243,217,0.12);
+      --teal-50:    rgba(106,243,217,0.06);
+      --logo-green: #0D2B1E;
+
+      /* Neutrals — Rho charcoal/slate/sage scale   */
+      --gray-900: #151716;   /* Charcoal — primary text, headings     */
+      --gray-800: #151716;   /* Charcoal                              */
+      --gray-700: #454a48;   /* Slate Gray — secondary text, labels   */
+      --gray-600: #454a48;   /* Slate Gray                            */
+      --gray-500: #737c78;   /* Sage — tertiary text, placeholders    */
+      --gray-400: #737c78;   /* Sage                                  */
+      --gray-300: rgba(32,68,68,0.30);  /* subtle dividers            */
+      --gray-200: rgba(32,68,68,0.17);  /* field borders, dividers    */
+      --gray-100: rgba(32,68,68,0.08);  /* background tints           */
+      --gray-50:  #f7fafa;              /* page/content background    */
+      --white:    #FFFFFF;
+
+      /* Semantic */
+      --red:        #EF4444;
+      --red-100:    #FEE2E2;
+      --amber:      #F59E0B;
+      --amber-100:  #FEF3C7;
+      --green:      #10B981;
+      --green-100:  #D1FAE5;
+      --blue:       #3B82F6;
+      --blue-100:   #DBEAFE;
+      --purple:     #8B5CF6;
+      --purple-100: #EDE9FE;
+      --orange:     #F97316;
+      --orange-100: #FFEDD5;
+      --indigo:     #6366F1;
+      --indigo-100: #E0E7FF;
+
+      /* Layout */
+      --sidebar-w: 212px;
+      --topbar-h:  56px;
+
+      /* Shape — 4px base, only 4px or 16px         */
+      --r-sm: 4px;
+      --r:    4px;
+      --r-md: 4px;
+      --r-lg: 16px;
+      --r-xl: 16px;
+
+      /* Elevation — minimal depth strategy          */
+      --shadow-sm: none;
+      --shadow:    none;
+      --shadow-md: rgba(23,73,77,0.10) 0px 8px 16px 0px;
+      --shadow-lg: rgba(23,73,77,0.12) 0px 12px 24px 0px;
+      --shadow-xl: rgba(23,73,77,0.15) 0px 20px 30px 0px;
+
+      /* Typography                                  */
+      --font:       'Degular', 'DM Sans', system-ui, -apple-system, sans-serif;
+      --font-label: 'Basier Circle', 'DM Sans', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--gray-900);
+      background: var(--gray-50);
+      height: 100vh;
+      display: flex;
+      overflow: hidden;
+    }
+
+    /* ──────────────────────────
+       SIDEBAR
+    ────────────────────────── */
+    .sidebar {
+      width: var(--sidebar-w);
+      min-width: var(--sidebar-w);
+      background: var(--white);
+      border-right: 1px solid var(--gray-200);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+    }
+
+    .sidebar-logo {
+      height: var(--topbar-h);
+      display: flex;
+      align-items: center;
+      padding: 0 16px;
+      border-bottom: 1px solid var(--gray-200);
+      flex-shrink: 0;
+    }
+
+    .logo-text {
+      font-size: 21px;
+      font-weight: 700;
+      color: var(--logo-green);
+      letter-spacing: -0.5px;
+    }
+
+    .org-pill {
+      margin: 10px 8px 6px;
+      padding: 7px 10px;
+      background: var(--gray-100);
+      border-radius: var(--r-md);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .org-icon {
+      width: 24px; height: 24px;
+      background: #6af3d9;
+      color: #151716;
+      border-radius: var(--r-sm);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 700;
+      flex-shrink: 0;
+      font-family: var(--font-label);
+    }
+
+    .org-name { font-size: 13px; font-weight: 500; flex: 1; }
+    .org-caret { color: var(--gray-400); font-size: 10px; }
+
+    .nav-section { padding: 4px 8px 8px; }
+
+    .nav-label {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--gray-400);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 8px 10px 4px;
+      font-family: var(--font-label);
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: var(--r);
+      cursor: pointer;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--gray-600);
+      transition: background .1s, color .1s;
+      user-select: none;
+    }
+
+    .nav-item:hover { background: var(--gray-100); color: var(--gray-900); }
+
+    .nav-item.active { background: var(--teal-100); color: #151716; font-weight: 600; }
+
+    .nav-icon { width: 16px; height: 16px; flex-shrink: 0; color: var(--gray-400); }
+    .nav-item.active .nav-icon { color: #151716; }
+    .nav-item:hover .nav-icon { color: var(--gray-600); }
+
+    .nav-pip {
+      margin-left: auto;
+      font-size: 10px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 100px;
+      background: var(--teal);
+      color: #151716;
+    }
+
+    /* ──────────────────────────
+       MAIN
+    ────────────────────────── */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .topbar {
+      height: var(--topbar-h);
+      background: var(--white);
+      border-bottom: 1px solid var(--gray-200);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding: 0 24px;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .topbar-btn {
+      display: flex; align-items: center; gap: 6px;
+      padding: 5px 12px;
+      border-radius: var(--r-md);
+      font-size: 13px; font-weight: 500;
+      cursor: pointer;
+      background: var(--white);
+      border: 1px solid var(--gray-200);
+      color: var(--gray-700);
+      font-family: var(--font);
+    }
+
+    .topbar-btn.earn { background: #FEF3C7; border-color: #FEF3C7; color: #92400E; }
+
+    .notif-wrap { position: relative; cursor: pointer; }
+    .notif-dot {
+      position: absolute; top: 2px; right: 2px;
+      width: 7px; height: 7px;
+      background: var(--red); border-radius: 50%;
+      border: 1.5px solid white;
+    }
+
+    .user-chip {
+      display: flex; align-items: center; gap: 6px;
+      padding: 4px 10px 4px 4px;
+      border-radius: 100px;
+      cursor: pointer;
+      font-size: 13px; font-weight: 500;
+    }
+
+    .user-chip:hover { background: var(--gray-100); }
+
+    .avatar {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 600;
+      color: white;
+    }
+
+    .content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 28px 32px 120px;
+    }
+
+    /* ──────────────────────────
+       PAGE HEADER
+    ────────────────────────── */
+    .page-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .page-title { font-size: 26px; font-weight: 600; color: var(--gray-900); margin-bottom: 3px; line-height: 1.1; }
+    .page-sub   { font-size: 13px; color: var(--gray-500); line-height: 1.5; }
+
+    .page-actions { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
+
+    /* ──────────────────────────
+       BUTTONS
+    ────────────────────────── */
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 14px;
+      border-radius: var(--r-md);
+      font-size: 13.5px; font-weight: 500;
+      font-family: var(--font);
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background .12s, border-color .12s, box-shadow .12s;
+      white-space: nowrap;
+    }
+
+    .btn-primary { background: var(--teal); color: #151716; border-color: var(--teal); font-weight: 600; }
+    .btn-primary:hover { background: var(--teal-hover); border-color: var(--teal-hover); }
+
+    .btn-secondary { background: white; color: var(--gray-700); border-color: var(--gray-300); }
+    .btn-secondary:hover { background: var(--gray-50); }
+
+    .btn-ghost { background: transparent; color: var(--gray-600); border-color: transparent; }
+    .btn-ghost:hover { background: var(--gray-100); }
+
+    .btn-danger { background: var(--red-100); color: var(--red); border-color: transparent; }
+    .btn-danger:hover { background: #FCA5A5; }
+
+    .btn-sm { padding: 5px 10px; font-size: 12.5px; }
+    .btn-xs { padding: 3px 8px; font-size: 12px; }
+
+    /* ──────────────────────────
+       BANNER
+    ────────────────────────── */
+    .banner {
+      display: flex; gap: 10px; align-items: flex-start;
+      padding: 11px 14px;
+      border-radius: var(--r-md);
+      margin-bottom: 20px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .banner-icon { flex-shrink: 0; margin-top: 1px; }
+    .banner-body { flex: 1; }
+    .banner-close { flex-shrink: 0; background: none; border: none; cursor: pointer; font-size: 13px; padding: 0; margin-top: 1px; }
+
+    .banner-info    { background: #EFF6FF; color: #1E40AF; border: 1px solid #BFDBFE; }
+    .banner-info .banner-close { color: #3B82F6; }
+    .banner-success { background: var(--green-100); color: #065F46; border: 1px solid #6EE7B7; }
+    .banner-warn    { background: var(--amber-100); color: #92400E; border: 1px solid #FDE68A; }
+
+    /* ──────────────────────────
+       TABS
+    ────────────────────────── */
+    .tab-row {
+      display: flex;
+      border-bottom: 1px solid var(--gray-200);
+      margin-bottom: 16px;
+    }
+
+    .tab {
+      padding: 8px 14px;
+      font-size: 13.5px; font-weight: 500;
+      color: var(--gray-500);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      display: flex; align-items: center; gap: 6px;
+      transition: color .1s, border-color .1s;
+      white-space: nowrap;
+    }
+
+    .tab:hover { color: var(--gray-700); }
+    .tab.active { color: #151716; border-bottom-color: var(--teal); font-weight: 600; }
+
+    .tab-count {
+      background: var(--gray-100); color: var(--gray-500);
+      font-size: 11px; font-weight: 600;
+      padding: 1px 6px; border-radius: 100px;
+    }
+
+    .tab.active .tab-count { background: var(--teal-100); color: #454a48; }
+
+    /* ──────────────────────────
+       TOOLBAR
+    ────────────────────────── */
+    .toolbar {
+      display: flex; align-items: center; gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .search-wrap { position: relative; }
+
+    .search-input {
+      height: 35px;
+      padding: 0 12px 0 34px;
+      border: 1px solid var(--gray-200);
+      border-radius: var(--r-md);
+      font-size: 13.5px; font-family: var(--font);
+      color: var(--gray-900); background: white; outline: none;
+      width: 240px;
+      transition: border-color .15s, box-shadow .15s;
+    }
+
+    .search-input:focus { border-color: rgba(32,68,68,0.50); box-shadow: 0 0 0 3px rgba(106,243,217,0.18); }
+    .search-input::placeholder { color: var(--gray-400); }
+
+    .search-ico {
+      position: absolute; left: 10px; top: 50%;
+      transform: translateY(-50%);
+      pointer-events: none; color: var(--gray-400);
+    }
+
+    /* ──────────────────────────
+       TABLE
+    ────────────────────────── */
+    .table-card {
+      background: white;
+      border: 1px solid var(--gray-200);
+      border-radius: var(--r-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    table { width: 100%; border-collapse: collapse; }
+
+    thead { background: var(--gray-50); }
+
+    th {
+      padding: 10px 16px;
+      text-align: left;
+      font-size: 11.5px; font-weight: 600;
+      color: var(--gray-500);
+      text-transform: uppercase; letter-spacing: 0.04em;
+      border-bottom: 1px solid var(--gray-200);
+      white-space: nowrap;
+      font-family: var(--font-label);
+    }
+
+    tbody tr {
+      border-bottom: 1px solid var(--gray-100);
+      transition: background .1s;
+      cursor: pointer;
+    }
+
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: var(--gray-50); }
+
+    td { padding: 13px 16px; vertical-align: middle; }
+
+    /* ──────────────────────────
+       TYPE BADGES
+    ────────────────────────── */
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 8px; border-radius: 100px;
+      font-size: 12px; font-weight: 500; white-space: nowrap;
+    }
+
+    .badge-dot { width: 6px; height: 6px; border-radius: 50%; }
+
+    .badge-dept   { background: var(--blue-100);   color: #1D4ED8; }
+    .badge-dept   .badge-dot { background: var(--blue); }
+    .badge-tag    { background: var(--purple-100); color: #6D28D9; }
+    .badge-tag    .badge-dot { background: var(--purple); }
+    .badge-field  { background: var(--orange-100); color: #C2410C; }
+    .badge-field  .badge-dot { background: var(--orange); }
+    .badge-active { background: var(--green-100); color: #065F46; }
+    .badge-archived { background: var(--gray-100); color: var(--gray-500); }
+
+    /* ──────────────────────────
+       TABLE CELL COMPONENTS
+    ────────────────────────── */
+    .attr-cell { display: flex; align-items: center; gap: 10px; }
+
+    .attr-swatch {
+      width: 10px; height: 10px;
+      border-radius: 50%; flex-shrink: 0;
+    }
+
+    .attr-name  { font-size: 13.5px; font-weight: 500; color: var(--gray-900); }
+    .attr-sub   { font-size: 12px; color: var(--gray-400); margin-top: 1px; }
+
+    .chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: var(--gray-100); color: var(--gray-700);
+      border-radius: 100px; padding: 3px 8px;
+      font-size: 12px; font-weight: 500;
+      font-family: var(--font-label);
+    }
+
+    .chip-teal   { background: rgba(106,243,217,0.20); color: #1a5a50; }
+    .chip-purple { background: var(--purple-100); color: #6D28D9; }
+    .chip-orange { background: var(--orange-100); color: #C2410C; }
+    .chip-green  { background: var(--green-100);  color: #065F46; }
+
+    .map-status { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; }
+    .map-status.mapped   { color: var(--green); }
+    .map-status.unmapped { color: var(--gray-300); }
+
+    .icon-btn {
+      width: 28px; height: 28px;
+      border-radius: var(--r);
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; color: var(--gray-400);
+      border: none; background: transparent;
+      transition: background .1s, color .1s;
+    }
+
+    .icon-btn:hover { background: var(--gray-100); color: var(--gray-700); }
+
+    .avatar-stack { display: flex; }
+    .av {
+      width: 22px; height: 22px;
+      border-radius: 50%; border: 2px solid white;
+      font-size: 9px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      color: white; margin-left: -5px;
+    }
+    .av:first-child { margin-left: 0; }
+    .av-more { background: var(--gray-200); color: var(--gray-600); font-size: 9px; }
+
+    /* ──────────────────────────
+       DRAWER
+    ────────────────────────── */
+    .overlay {
+      position: fixed; inset: 0;
+      background: rgba(17,24,39,.4);
+      z-index: 100;
+      opacity: 0; pointer-events: none;
+      transition: opacity .25s;
+    }
+
+    .overlay.open { opacity: 1; pointer-events: all; }
+
+    .drawer {
+      position: fixed; top: 0; right: 0; bottom: 0;
+      width: 500px;
+      background: white;
+      box-shadow: var(--shadow-xl);
+      z-index: 101;
+      transform: translateX(100%);
+      transition: transform .3s cubic-bezier(.16,1,.3,1);
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+
+    .drawer.open { transform: translateX(0); }
+
+    .drawer-head {
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--gray-200);
+      display: flex; align-items: flex-start; justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .drawer-title { font-size: 16px; font-weight: 600; color: var(--gray-900); }
+    .drawer-sub   { font-size: 13px; color: var(--gray-500); margin-top: 3px; }
+
+    .drawer-body { flex: 1; overflow-y: auto; padding: 24px; }
+
+    .drawer-foot {
+      padding: 16px 24px;
+      border-top: 1px solid var(--gray-200);
+      display: flex; gap: 8px; align-items: center;
+      flex-shrink: 0;
+    }
+
+    /* ──────────────────────────
+       FORM
+    ────────────────────────── */
+    .form-group { margin-bottom: 20px; }
+    .form-label {
+      display: block;
+      font-size: 13px; font-weight: 500;
+      color: var(--gray-700); margin-bottom: 6px;
+      font-family: var(--font-label);
+    }
+    .form-hint { font-size: 12px; color: var(--gray-400); margin-top: 5px; font-family: var(--font-label); }
+
+    .form-input {
+      width: 100%;
+      height: 38px; padding: 0 12px;
+      border: 1px solid var(--gray-300);
+      border-radius: var(--r-md);
+      font-size: 13.5px; font-family: var(--font);
+      color: var(--gray-900); background: white; outline: none;
+      transition: border-color .15s, box-shadow .15s;
+    }
+
+    .form-input:focus { border-color: rgba(32,68,68,0.50); box-shadow: 0 0 0 3px rgba(106,243,217,0.18); }
+    .form-input::placeholder { color: var(--gray-400); }
+
+    select.form-input {
+      appearance: none; cursor: pointer; padding-right: 32px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239CA3AF' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 10px center;
+    }
+
+    .divider { border: none; border-top: 1px solid var(--gray-200); margin: 22px 0; }
+
+    .section-label {
+      font-size: 11px; font-weight: 600;
+      color: var(--gray-400); text-transform: uppercase;
+      letter-spacing: .05em; margin-bottom: 14px;
+      font-family: var(--font-label);
+    }
+
+    /* TYPE SELECTOR CARDS */
+    .type-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 24px; }
+
+    .type-card {
+      border: 2px solid var(--gray-200);
+      border-radius: var(--r-lg); padding: 14px;
+      cursor: pointer; transition: border-color .15s, background .15s;
+    }
+
+    .type-card:hover { border-color: rgba(32,68,68,0.35); background: var(--gray-50); }
+    .type-card.sel   { border-color: #6af3d9; background: rgba(106,243,217,0.08); }
+
+    .type-icon {
+      width: 32px; height: 32px;
+      border-radius: var(--r-md);
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 10px; font-size: 15px;
+    }
+
+    .type-icon.dept  { background: var(--blue-100); }
+    .type-icon.tag   { background: var(--purple-100); }
+    .type-icon.field { background: var(--orange-100); }
+
+    .type-name { font-size: 13px; font-weight: 600; color: var(--gray-900); margin-bottom: 4px; }
+    .type-desc { font-size: 11.5px; color: var(--gray-500); line-height: 1.45; }
+
+    /* TOGGLE */
+    .toggle-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 11px 0; border-bottom: 1px solid var(--gray-100);
+    }
+    .toggle-row:last-child { border-bottom: none; }
+
+    .toggle-label { font-size: 13.5px; font-weight: 500; color: var(--gray-800); }
+    .toggle-hint  { font-size: 12px; color: var(--gray-400); margin-top: 2px; }
+
+    .toggle {
+      width: 36px; height: 20px;
+      background: var(--gray-200); border-radius: 10px;
+      cursor: pointer; position: relative; flex-shrink: 0;
+      transition: background .2s;
+    }
+
+    .toggle::after {
+      content: '';
+      width: 16px; height: 16px; background: white;
+      border-radius: 50%; position: absolute;
+      top: 2px; left: 2px;
+      transition: transform .2s;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .toggle.on { background: #6af3d9; }
+    .toggle.on::after { transform: translateX(16px); }
+
+    /* VALUES LIST */
+    .values-list {
+      border: 1px solid var(--gray-200);
+      border-radius: var(--r-md); overflow: hidden;
+    }
+
+    .value-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 12px; border-bottom: 1px solid var(--gray-100);
+      font-size: 13px;
+    }
+
+    .value-row:last-child { border-bottom: none; }
+
+    .value-add { display: flex; gap: 8px; margin-top: 8px; }
+
+    /* RULE CHIP */
+    .rule-row {
+      display: flex; align-items: center; gap: 8px;
+      padding: 10px 12px;
+      background: var(--gray-50);
+      border: 1px solid var(--gray-200);
+      border-radius: var(--r-md);
+      margin-bottom: 8px; font-size: 13px; color: var(--gray-700);
+    }
+
+    .rule-row strong { color: var(--gray-900); }
+
+    /* STATS GRID */
+    .stats-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 22px; }
+
+    .stat-box {
+      background: var(--gray-50); border: 1px solid var(--gray-200);
+      border-radius: var(--r-md); padding: 14px;
+    }
+
+    .stat-val { font-size: 20px; font-weight: 600; color: var(--gray-900); }
+    .stat-lbl { font-size: 12px; color: var(--gray-500); margin-top: 2px; }
+
+    /* ──────────────────────────
+       TEAMS PAGE
+    ────────────────────────── */
+    .teams-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; }
+
+    .team-card {
+      background: white; border: 1px solid var(--gray-200);
+      border-radius: var(--r-lg); padding: 20px;
+      cursor: pointer; transition: box-shadow .15s, border-color .15s;
+    }
+
+    .team-card:hover { box-shadow: var(--shadow-md); border-color: var(--gray-300); }
+
+    .team-name { font-size: 15px; font-weight: 600; color: var(--gray-900); margin-bottom: 6px; }
+
+    .team-stats-row { display: flex; gap: 14px; font-size: 12.5px; color: var(--gray-500); margin-bottom: 14px; }
+    .team-stat-num  { font-weight: 600; color: var(--gray-700); }
+
+    .budget-block { background: var(--gray-50); border-radius: var(--r); padding: 10px 12px; margin-bottom: 14px; }
+
+    .brow {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 6px; font-size: 12.5px;
+    }
+
+    .brow:last-of-type { margin-bottom: 8px; }
+    .blabel  { color: var(--gray-400); }
+    .bamount { font-weight: 600; color: var(--gray-700); }
+    .bamount.over { color: var(--red); }
+
+    .bbar-track { background: var(--gray-200); border-radius: 4px; height: 5px; overflow: hidden; }
+    .bbar-fill  { height: 100%; border-radius: 4px; background: #6af3d9; }
+    .bbar-fill.over { background: var(--red); }
+
+    .team-actions { display: flex; gap: 8px; }
+    .team-actions .btn { flex: 1; justify-content: center; }
+
+    /* ──────────────────────────
+       TRANSACTION PANEL VIEW
+    ────────────────────────── */
+    .tx-layout { display: flex; gap: 24px; align-items: flex-start; }
+    .tx-table-side { flex: 1; min-width: 0; }
+    .tx-panel-side {
+      width: 360px; flex-shrink: 0;
+      background: white; border: 1px solid var(--gray-200);
+      border-radius: var(--r-lg); overflow: hidden;
+      box-shadow: var(--shadow-md);
+    }
+
+    .tx-head {
+      padding: 18px 20px; border-bottom: 1px solid var(--gray-200);
+    }
+
+    .tx-merchant-row {
+      display: flex; align-items: center; gap: 10px; margin-bottom: 10px;
+    }
+
+    .tx-logo {
+      width: 38px; height: 38px;
+      border-radius: var(--r-md); background: #000;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; flex-shrink: 0;
+    }
+
+    .tx-merchant { font-size: 15px; font-weight: 600; color: var(--gray-900); }
+    .tx-meta     { font-size: 11.5px; color: var(--gray-400); margin-top: 2px; }
+    .tx-amount   { font-size: 26px; font-weight: 700; color: var(--gray-900); }
+
+    .tx-section { padding: 16px 20px; border-bottom: 1px solid var(--gray-100); }
+    .tx-section:last-child { border-bottom: none; }
+
+    .tx-sec-title {
+      font-size: 11px; font-weight: 600; color: var(--gray-400);
+      text-transform: uppercase; letter-spacing: .05em;
+      margin-bottom: 12px;
+      display: flex; align-items: center; justify-content: space-between;
+      font-family: var(--font-label);
+    }
+
+    .ai-suggest {
+      font-size: 11px; color: #1a5a50; cursor: pointer;
+      display: flex; align-items: center; gap: 3px; font-weight: 500;
+      text-transform: none; letter-spacing: 0;
+      background: rgba(106,243,217,0.20); border-radius: 4px; padding: 2px 6px;
+    }
+
+    .tx-field {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 10px; min-height: 24px;
+    }
+
+    .tx-field:last-child { margin-bottom: 0; }
+
+    .tx-field-label {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 12.5px; color: var(--gray-500); flex-shrink: 0;
+    }
+
+    .tx-field-val  { font-size: 13px; font-weight: 500; color: var(--gray-800); }
+    .tx-field-null { font-size: 12.5px; color: var(--gray-300); }
+    .tx-field-add  { font-size: 12px; color: #1a5a50; cursor: pointer; font-weight: 500; text-decoration: underline; }
+
+    .qb-src { font-size: 11px; color: var(--gray-400); margin-left: 4px; font-weight: 400; }
+
+    .tx-chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: var(--gray-100); color: var(--gray-700);
+      border-radius: 100px; padding: 2px 8px;
+      font-size: 12px; font-weight: 500;
+    }
+
+    .tx-chip.teal { background: rgba(106,243,217,0.20); color: #1a5a50; }
+    .tx-chip.purple { background: var(--purple-100); color: var(--purple); }
+
+    /* ──────────────────────────
+       PROTO NAV BAR
+    ────────────────────────── */
+    .proto-bar {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      background: var(--gray-900); border-radius: 100px;
+      padding: 5px;
+      display: flex; gap: 3px;
+      z-index: 200;
+      box-shadow: var(--shadow-xl);
+    }
+
+    .proto-btn {
+      padding: 6px 14px; border-radius: 100px;
+      font-size: 12px; font-weight: 500;
+      cursor: pointer; color: #9CA3AF;
+      transition: background .15s, color .15s;
+      font-family: var(--font);
+      border: none; background: transparent;
+      white-space: nowrap;
+    }
+
+    .proto-btn.active { background: white; color: var(--gray-900); }
+
+    .proto-label-pill {
+      position: fixed; top: 12px; left: 50%; transform: translateX(-50%);
+      background: var(--gray-900); color: #9CA3AF;
+      font-size: 10.5px; font-weight: 600; font-family: var(--font);
+      padding: 4px 12px; border-radius: 100px; z-index: 300;
+      letter-spacing: .04em; text-transform: uppercase;
+    }
+
+    /* ──────────────────────────
+       EMPTY STATE
+    ────────────────────────── */
+    .empty {
+      text-align: center; padding: 56px 24px;
+    }
+
+    .empty-icon {
+      width: 44px; height: 44px; border-radius: 50%;
+      background: var(--gray-100);
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 14px; font-size: 20px;
+    }
+
+    .empty-title { font-size: 15px; font-weight: 600; color: var(--gray-800); margin-bottom: 6px; }
+    .empty-desc  { font-size: 13px; color: var(--gray-500); margin-bottom: 20px; max-width: 280px; margin-left: auto; margin-right: auto; }
+
+    /* TOAST */
+    #toast {
+      position: fixed; bottom: 76px; left: 50%; transform: translateX(-50%);
+      background: var(--gray-900); color: white;
+      padding: 9px 18px; border-radius: 100px;
+      font-size: 13px; font-weight: 500; font-family: var(--font);
+      z-index: 400; opacity: 0; pointer-events: none;
+      transition: opacity .2s; white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+
+<div class="proto-label-pill">Prototype · Rho Attributes Hub</div>
+
+<!-- ══════════════════════════════════════
+     SIDEBAR
+══════════════════════════════════════ -->
+<nav class="sidebar">
+  <div class="sidebar-logo">
+    <span class="logo-text">Rho</span>
+  </div>
+
+  <div class="org-pill">
+    <div class="org-icon">AQ</div>
+    <span class="org-name">AP QuickBooks</span>
+    <span class="org-caret">▾</span>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-item" onclick="goto('home')">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      Home
+    </div>
+    <div class="nav-item" onclick="goto('home')">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg>
+      Banking
+    </div>
+    <div class="nav-item" onclick="goto('home')">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+      Cards
+    </div>
+    <div class="nav-item" onclick="goto('home')">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3h18v18H3z M3 9h18M9 21V9"/></svg>
+      Vendors
+    </div>
+    <div class="nav-item active" id="nav-attributes" onclick="goto('attributes')">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+      Attributes
+      <span class="nav-pip">New</span>
+    </div>
+    <div class="nav-item" id="nav-insights" onclick="goto('insights')">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      Insights
+    </div>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">Workflows</div>
+    <div class="nav-item" onclick="goto('home')">Invoicing <span style="margin-left:auto; font-size:10px; background:var(--green-100); color:#065F46; padding:1px 6px; border-radius:100px; font-weight:600;">New</span></div>
+    <div class="nav-item" onclick="goto('home')">Expenses</div>
+    <div class="nav-item" onclick="goto('home')">Reimbursements</div>
+    <div class="nav-item" onclick="goto('home')">Bill Pay</div>
+    <div class="nav-item" onclick="goto('home')">Accounting</div>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">Administration</div>
+    <div class="nav-item" onclick="goto('home')">Users</div>
+    <div class="nav-item" id="nav-teams" onclick="goto('teams')">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+      Teams
+      <span class="nav-pip">New</span>
+    </div>
+    <div class="nav-item" onclick="goto('home')">Integrations</div>
+    <div class="nav-item" onclick="goto('home')">Partner Perks</div>
+  </div>
+</nav>
+
+<!-- ══════════════════════════════════════
+     MAIN
+══════════════════════════════════════ -->
+<div class="main">
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <button class="topbar-btn earn">🎁 Earn $500</button>
+    <button class="topbar-btn">Help Center</button>
+    <div class="notif-wrap">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--gray-500)" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+      <div class="notif-dot"></div>
+    </div>
+    <div class="user-chip">
+      <div class="avatar" style="background: #6af3d9; color: #151716;">DR</div>
+      <span style="font-size:13px; font-weight:500;">Daniela Rivas</span>
+      <span style="font-size:11px; color:var(--gray-400);">Admin ▾</span>
+    </div>
+  </header>
+
+  <!-- ═══════════════════════════
+       VIEW: ATTRIBUTES HUB
+  ═══════════════════════════ -->
+  <div class="content" id="view-attributes">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Attributes</h1>
+        <p class="page-sub">Manage how transactions are categorized across cards, expenses, and bills</p>
+      </div>
+      <div class="page-actions">
+        <button class="btn btn-secondary" onclick="toast('Import from QuickBooks — coming soon')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Import from QuickBooks
+        </button>
+        <button class="btn btn-primary" onclick="openCreate()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Create attribute
+        </button>
+      </div>
+    </div>
+
+    <!-- Migration banner -->
+    <div class="banner banner-info" id="migration-banner">
+      <svg class="banner-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+      <div class="banner-body">
+        <strong>Departments, Labels, and Custom Attributes are now unified here.</strong>
+        All three work the same way — one management hub, one mental model.
+        Org structure (members, cards, approval routing) is now under
+        <a href="#" onclick="goto('teams'); return false;" style="color:inherit; font-weight:600; text-decoration:underline;">Administration → Teams</a>.
+      </div>
+      <button class="banner-close" onclick="document.getElementById('migration-banner').style.display='none'">✕</button>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tab-row">
+      <div class="tab active" id="tab-all"         onclick="filterTab('all',       this)">All          <span class="tab-count" id="tc-all">8</span></div>
+      <div class="tab"         id="tab-department"  onclick="filterTab('department',this)">Department   <span class="tab-count" id="tc-department">1</span></div>
+      <div class="tab"         id="tab-tag"         onclick="filterTab('tag',       this)">Tag          <span class="tab-count" id="tc-tag">1</span></div>
+      <div class="tab"         id="tab-field"       onclick="filterTab('field',     this)">Field        <span class="tab-count" id="tc-field">5</span></div>
+      <div class="tab"         id="tab-archived"    onclick="filterTab('archived',  this)">Archived     <span class="tab-count" id="tc-archived">2</span></div>
+    </div>
+
+    <!-- Search toolbar -->
+    <div class="toolbar">
+      <div class="search-wrap">
+        <svg class="search-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input class="search-input" id="attr-search" type="text" placeholder="Search attributes…" oninput="filterSearch(this.value)">
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="table-card">
+      <table>
+        <thead>
+          <tr>
+            <th style="min-width:220px;">Attribute</th>
+            <th>Type</th>
+            <th>Cardinality</th>
+            <th>Values</th>
+            <th>Accounting mapping</th>
+            <th>Automation</th>
+            <th style="width:36px;"></th>
+          </tr>
+        </thead>
+        <tbody id="attr-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════
+       VIEW: TEAMS
+  ═══════════════════════════ -->
+  <div class="content" id="view-teams" style="display:none;">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Teams</h1>
+        <p class="page-sub">Manage members, cards, and approval routing — independent of transaction tagging</p>
+      </div>
+      <div class="page-actions">
+        <button class="btn btn-primary">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Create team
+        </button>
+      </div>
+    </div>
+
+    <div class="banner banner-info">
+      <svg class="banner-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+      <div class="banner-body">
+        <strong>Teams control who sees what and who approves what.</strong> To tag transactions with a team name, use the <strong>Department</strong> attribute under <a href="#" onclick="goto('attributes'); return false;" style="color:inherit; font-weight:600; text-decoration:underline;">Attributes</a>. You can link an attribute to a team to connect the two.
+      </div>
+    </div>
+
+    <div class="teams-grid" id="teams-grid"></div>
+  </div>
+
+  <!-- ═══════════════════════════
+       VIEW: TRANSACTION PANEL
+  ═══════════════════════════ -->
+  <div class="content" id="view-transaction" style="display:none;">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Transaction detail — unified attributes</h1>
+        <p class="page-sub">Departments, Tags, and Fields all appear in a single "Attributes" section with consistent UI and inline accounting indicators</p>
+      </div>
+    </div>
+
+    <div class="banner banner-info">
+      <svg class="banner-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+      <div class="banner-body">
+        <strong>Before:</strong> "Rho Attributes" section + separate "QuickBooks Attributes" section — two UIs, confusing hierarchy.
+        <br>
+        <strong>After:</strong> One "Attributes" section. Type badges show cardinality. A subtle <strong>↗ QB</strong> indicator on each field shows if it's mapped to accounting — no separate section needed.
+      </div>
+    </div>
+
+    <div class="tx-layout">
+      <!-- Left: context table -->
+      <div class="tx-table-side">
+        <div class="table-card" style="margin-bottom:16px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Merchant</th>
+                <th>Amount</th>
+                <th>Department</th>
+                <th>Labels</th>
+                <th>Accounts</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr style="background: rgba(106,243,217,0.07);">
+                <td><strong style="font-size:13.5px;">Uber</strong></td>
+                <td><strong>$24.50</strong></td>
+                <td><span class="chip chip-teal">Engineering</span></td>
+                <td><span class="chip chip-purple" style="font-size:11.5px;">Q2 Campaign</span></td>
+                <td><span class="chip" style="font-size:11.5px;">5200 · Travel</span></td>
+              </tr>
+              <tr>
+                <td>Adobe Creative</td>
+                <td>$54.99</td>
+                <td><span class="chip chip-teal">Marketing</span></td>
+                <td><span class="chip chip-purple" style="font-size:11.5px;">Brand</span></td>
+                <td><span class="chip" style="font-size:11.5px;">5100 · Software</span></td>
+              </tr>
+              <tr>
+                <td>Delta Airlines</td>
+                <td>$380.00</td>
+                <td><span style="color:var(--gray-300); font-size:12.5px;">—</span></td>
+                <td><span class="chip chip-purple" style="font-size:11.5px;">Offsite 2026</span></td>
+                <td><span class="chip" style="font-size:11.5px;">5200 · Travel</span></td>
+              </tr>
+              <tr>
+                <td>Salesforce</td>
+                <td>$1,200.00</td>
+                <td><span class="chip chip-teal">Engineering</span></td>
+                <td><span style="color:var(--gray-300); font-size:12.5px;">—</span></td>
+                <td><span class="chip" style="font-size:11.5px;">5100 · Software</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="banner banner-success" style="margin-top:8px;">
+          <svg class="banner-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+          <div class="banner-body" style="font-size:12.5px;">
+            <strong>All columns are now consistent across Cards, Expenses, Banking, and Bills.</strong>
+            No more ATTR_31559-style IDs in expense rules — attribute names resolve correctly everywhere.
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: transaction panel -->
+      <div class="tx-panel-side">
+        <div class="tx-head">
+          <div class="tx-merchant-row">
+            <div class="tx-logo">🚗</div>
+            <div>
+              <div class="tx-merchant">Uber</div>
+              <div class="tx-meta">May 27, 2026 · Daniela Rivas · Visa ••••4821</div>
+            </div>
+          </div>
+          <div class="tx-amount">−$24.50</div>
+        </div>
+
+        <!-- ATTRIBUTES SECTION (unified) -->
+        <div class="tx-section">
+          <div class="tx-sec-title">
+            Attributes
+            <span class="ai-suggest">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+              Auto-suggest
+            </span>
+          </div>
+
+          <!-- Department (type: Department, cardinality: 1) -->
+          <div class="tx-field">
+            <div class="tx-field-label">
+              <span class="badge badge-dept" style="padding:2px 6px; font-size:11px;"><span class="badge-dot"></span>Department</span>
+              <span title="Mapped to QuickBooks Classes" style="font-size:10px; color:#1a5a50; font-weight:700; cursor:help; background:rgba(106,243,217,0.20); border-radius:3px; padding:1px 4px;">↗ QB</span>
+            </div>
+            <div>
+              <span class="tx-chip teal">Engineering</span>
+            </div>
+          </div>
+
+          <!-- Labels (type: Tag, cardinality: many) -->
+          <div class="tx-field">
+            <div class="tx-field-label">
+              <span class="badge badge-tag" style="padding:2px 6px; font-size:11px;"><span class="badge-dot"></span>Labels</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:4px; flex-wrap:wrap; justify-content:flex-end;">
+              <span class="tx-chip purple">Q2 Campaign</span>
+              <span class="tx-field-add">+ Add</span>
+            </div>
+          </div>
+
+          <!-- Accounts (type: Field, mapped to QB Accounts) -->
+          <div class="tx-field">
+            <div class="tx-field-label">
+              <span class="badge badge-field" style="padding:2px 6px; font-size:11px;"><span class="badge-dot"></span>Accounts</span>
+              <span title="Mapped to QuickBooks Accounts" style="font-size:10px; color:#1a5a50; font-weight:700; cursor:help; background:rgba(106,243,217,0.20); border-radius:3px; padding:1px 4px;">↗ QB</span>
+            </div>
+            <span class="tx-chip">5200 · Travel</span>
+          </div>
+
+          <!-- Meal Category (type: Field, not mapped) -->
+          <div class="tx-field">
+            <div class="tx-field-label">
+              <span class="badge badge-field" style="padding:2px 6px; font-size:11px;"><span class="badge-dot"></span>Meal Category</span>
+            </div>
+            <span class="tx-field-null">Not set</span>
+          </div>
+
+          <!-- Note -->
+          <div class="tx-field">
+            <div class="tx-field-label" style="color:var(--gray-500);">Note</div>
+            <span class="tx-field-add">Add note…</span>
+          </div>
+
+          <!-- Receipt -->
+          <div class="tx-field">
+            <div class="tx-field-label" style="color:var(--gray-500);">Receipt</div>
+            <span class="tx-field-add">Upload</span>
+          </div>
+        </div>
+
+        <!-- QuickBooks sync summary (simplified — no more duplicate attribute fields) -->
+        <div class="tx-section">
+          <div class="tx-sec-title">QuickBooks sync</div>
+          <div class="tx-field">
+            <div class="tx-field-label" style="color:var(--gray-500);">Status</div>
+            <div style="display:flex; align-items:center; gap:5px; font-size:12.5px; color:var(--green);">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+              Synced · May 27, 2026
+            </div>
+          </div>
+          <div class="tx-field">
+            <div class="tx-field-label" style="color:var(--gray-500);">Classes</div>
+            <span style="font-size:12.5px; color:var(--gray-700);">Engineering <span class="qb-src">(from Department)</span></span>
+          </div>
+          <div class="tx-field">
+            <div class="tx-field-label" style="color:var(--gray-500);">Accounts</div>
+            <span style="font-size:12.5px; color:var(--gray-700);">5200 · Travel <span class="qb-src">(from Accounts)</span></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════
+       VIEW: INSIGHTS
+  ═══════════════════════════ -->
+  <div class="content" id="view-insights" style="display:none;">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Insights</h1>
+        <p class="page-sub">Filter and group spend across any combination of attributes</p>
+      </div>
+    </div>
+    <div class="banner banner-info">
+      <svg class="banner-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+      <div class="banner-body">
+        Now that Departments, Labels, and Fields share one data model, Insights can filter and aggregate across all of them simultaneously. "Show me Engineering spend on Q2 Campaign projects using 5200 · Travel" is a single query.
+      </div>
+    </div>
+    <div style="text-align:center; padding:80px; color:var(--gray-400); font-size:14px; background:white; border:1px solid var(--gray-200); border-radius:var(--r-lg);">
+      <div style="font-size:32px; margin-bottom:12px;">📊</div>
+      <div style="font-size:15px; font-weight:600; color:var(--gray-600); margin-bottom:6px;">Insights — discovery in progress</div>
+      <div style="font-size:13px;">This surface requires separate UX discovery per the PRD comments.<br>Prioritize the attribute hub and Teams separation first.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     OVERLAY + DRAWERS
+══════════════════════════════════════ -->
+<div class="overlay" id="overlay" onclick="closeAll()"></div>
+
+<!-- CREATE DRAWER -->
+<div class="drawer" id="create-drawer">
+  <div class="drawer-head">
+    <div>
+      <div class="drawer-title">New attribute</div>
+      <div class="drawer-sub" id="create-step-label">Step 1 of 3 — Choose type</div>
+    </div>
+    <button class="icon-btn" onclick="closeAll()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  </div>
+
+  <!-- Step 1 -->
+  <div class="drawer-body" id="cs1">
+    <div class="section-label">Attribute type</div>
+
+    <div class="type-grid">
+      <div class="type-card" id="tc-dept" onclick="pickType('department')">
+        <div class="type-icon dept">🏢</div>
+        <div class="type-name">Department</div>
+        <div class="type-desc">One value per transaction. Can link to a Team for budget tracking and approval routing.</div>
+      </div>
+      <div class="type-card" id="tc-tag" onclick="pickType('tag')">
+        <div class="type-icon tag">🏷️</div>
+        <div class="type-name">Tag</div>
+        <div class="type-desc">Multiple values per transaction. Perfect for projects, campaigns, or initiatives.</div>
+      </div>
+      <div class="type-card" id="tc-field" onclick="pickType('field')">
+        <div class="type-icon field">📝</div>
+        <div class="type-name">Field</div>
+        <div class="type-desc">One value per transaction. Free text or a predefined list.</div>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Attribute name</label>
+      <input class="form-input" type="text" placeholder="e.g. Cost Center, Project Code, Region…">
+    </div>
+
+    <div id="field-input-type" style="display:none;">
+      <div class="form-group">
+        <label class="form-label">Input type</label>
+        <select class="form-input">
+          <option>Predefined list</option>
+          <option>Free text</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="dept-extras" style="display:none;">
+      <hr class="divider">
+      <div class="section-label">Budget (optional)</div>
+      <div class="form-group">
+        <label class="form-label">Monthly spend limit</label>
+        <input class="form-input" type="text" placeholder="$0.00">
+        <div class="form-hint">Soft limit — transactions are not blocked when exceeded.</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Linked team</label>
+        <select class="form-input">
+          <option value="">None — attribute only</option>
+          <option>Engineering</option>
+          <option>Marketing</option>
+          <option>Finance</option>
+          <option>Operations</option>
+          <option>+ Create new team…</option>
+        </select>
+        <div class="form-hint">Linking routes approvals and scopes visibility for team members.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 2 -->
+  <div class="drawer-body" id="cs2" style="display:none;">
+    <div class="section-label">Predefined values</div>
+    <div class="values-list">
+      <div class="value-row"><span>Engineering</span><button class="icon-btn" style="font-size:11px;">✕</button></div>
+      <div class="value-row"><span>Marketing</span>  <button class="icon-btn" style="font-size:11px;">✕</button></div>
+      <div class="value-row"><span>Finance</span>    <button class="icon-btn" style="font-size:11px;">✕</button></div>
+      <div class="value-row"><span>Operations</span> <button class="icon-btn" style="font-size:11px;">✕</button></div>
+      <div class="value-row"><span>Sales</span>      <button class="icon-btn" style="font-size:11px;">✕</button></div>
+    </div>
+    <div class="value-add" style="margin-top:8px;">
+      <input class="form-input" type="text" placeholder="Add a value…" style="flex:1;">
+      <button class="btn btn-secondary">Add</button>
+    </div>
+  </div>
+
+  <!-- Step 3 -->
+  <div class="drawer-body" id="cs3" style="display:none;">
+    <div class="section-label">Accounting mapping</div>
+
+    <div class="banner banner-info" style="margin-bottom:18px;">
+      <svg class="banner-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+      <div class="banner-body" style="font-size:12.5px;">Map this attribute's values to QuickBooks fields. Tagged transactions will be coded automatically on sync.</div>
+    </div>
+
+    <div class="toggle-row">
+      <div>
+        <div class="toggle-label">Enable QuickBooks mapping</div>
+        <div class="toggle-hint">Attribute values → QuickBooks field</div>
+      </div>
+      <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+    </div>
+
+    <div class="form-group" style="margin-top:16px;">
+      <label class="form-label">Maps to QuickBooks field</label>
+      <select class="form-input">
+        <option>Classes</option>
+        <option>Accounts</option>
+        <option>Customers</option>
+        <option>Vendors</option>
+        <option>Property</option>
+      </select>
+    </div>
+
+    <hr class="divider">
+    <div class="section-label">Automation</div>
+
+    <div class="toggle-row">
+      <div>
+        <div class="toggle-label">Auto-assign by vendor</div>
+        <div class="toggle-hint">Apply value when a matching vendor appears</div>
+      </div>
+      <div class="toggle" onclick="this.classList.toggle('on')"></div>
+    </div>
+    <div class="toggle-row">
+      <div>
+        <div class="toggle-label">Auto-assign by card</div>
+        <div class="toggle-hint">Set a default value for specific cards</div>
+      </div>
+      <div class="toggle" onclick="this.classList.toggle('on')"></div>
+    </div>
+    <div class="toggle-row">
+      <div>
+        <div class="toggle-label">Require on submission</div>
+        <div class="toggle-hint">Employees must fill this before submitting an expense</div>
+      </div>
+      <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+    </div>
+  </div>
+
+  <div class="drawer-foot">
+    <button class="btn btn-ghost" id="create-back" onclick="createBack()" style="display:none;">← Back</button>
+    <div style="flex:1;"></div>
+    <button class="btn btn-secondary" onclick="closeAll()">Cancel</button>
+    <button class="btn btn-primary" id="create-next" onclick="createNext()">Next</button>
+  </div>
+</div>
+
+<!-- EDIT DRAWER -->
+<div class="drawer" id="edit-drawer">
+  <div class="drawer-head">
+    <div>
+      <div class="drawer-title" id="ed-title">Edit attribute</div>
+      <div style="margin-top:5px;" id="ed-badge"></div>
+    </div>
+    <button class="icon-btn" onclick="closeAll()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  </div>
+
+  <div class="drawer-body" id="ed-body">
+    <!-- Injected by JS -->
+  </div>
+
+  <div class="drawer-foot">
+    <button class="btn btn-danger btn-sm" onclick="archiveAndClose()">Archive</button>
+    <div style="flex:1;"></div>
+    <button class="btn btn-secondary" onclick="closeAll()">Cancel</button>
+    <button class="btn btn-primary" onclick="closeAll(); toast('Attribute saved')">Save changes</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<!-- PROTO NAV BAR -->
+<div class="proto-bar">
+  <button class="proto-btn active" id="pb-attributes"  onclick="setView('attributes')">Attributes Hub</button>
+  <button class="proto-btn"        id="pb-teams"       onclick="setView('teams')">Teams (New)</button>
+  <button class="proto-btn"        id="pb-transaction" onclick="setView('transaction')">Transaction Panel</button>
+  <button class="proto-btn"        id="pb-insights"    onclick="setView('insights')">Insights</button>
+</div>
+
+<!-- ══════════════════════════════════════
+     JAVASCRIPT
+══════════════════════════════════════ -->
+<script>
+/* ──────────────────────
+   DATA
+────────────────────── */
+const ATTRS = [
+  {
+    id: 1, name: 'Department', type: 'department', cardinality: 'one',
+    inputType: 'predefined',
+    values: ['Engineering','Marketing','Finance','Operations','Sales','CS'],
+    mapping: { on: true, field: 'Classes' },
+    automation: [{ when: 'Card', is: 'Engineering Visa ••4821', apply: 'Engineering' }],
+    color: '#AEA2FB', txCount: 1842, linkedTeam: 'Engineering'
+  },
+  {
+    id: 2, name: 'Labels', type: 'tag', cardinality: 'many',
+    inputType: 'predefined',
+    values: ['Q2 Campaign','Offsite 2026','Client Entertainment','R&D','Brand'],
+    mapping: { on: true, field: 'Customers' },
+    automation: [],
+    color: '#6366F1', txCount: 654
+  },
+  {
+    id: 3, name: 'Accounts', type: 'field', cardinality: 'one',
+    inputType: 'predefined',
+    values: ['5100 · Software','5200 · Travel','5300 · Marketing','6100 · Equipment'],
+    mapping: { on: true, field: 'Accounts' },
+    automation: [
+      { when: 'Vendor', is: 'Adobe', apply: '5100 · Software' },
+      { when: 'Vendor', is: 'Delta', apply: '5200 · Travel' }
+    ],
+    color: '#3B82F6', txCount: 1102
+  },
+  {
+    id: 4, name: 'Meal Category', type: 'field', cardinality: 'one',
+    inputType: 'predefined',
+    values: ['Team Meal','Client Entertainment','Solo','Training'],
+    mapping: { on: false, field: null },
+    automation: [],
+    color: '#F97316', txCount: 219
+  },
+  {
+    id: 5, name: 'Status', type: 'field', cardinality: 'one',
+    inputType: 'predefined',
+    values: ['Approved','Pending Review'],
+    mapping: { on: false, field: null },
+    automation: [],
+    color: '#10B981', txCount: 831
+  },
+  {
+    id: 6, name: 'Client ID', type: 'field', cardinality: 'one',
+    inputType: 'freetext', values: [],
+    mapping: { on: false, field: null },
+    automation: [],
+    color: '#9CA3AF', txCount: 334
+  },
+  {
+    id: 7, name: 'Test Here', type: 'field', cardinality: 'one',
+    inputType: 'freetext', values: [],
+    mapping: { on: false, field: null },
+    automation: [],
+    color: '#9CA3AF', txCount: 12
+  },
+  {
+    id: 8, name: 'New Test Split', type: 'field', cardinality: 'one',
+    inputType: 'predefined', values: Array.from({length:89},(_,i)=>`Split ${i+1}`),
+    mapping: { on: false, field: null },
+    automation: [],
+    color: '#9CA3AF', txCount: 45
+  }
+];
+
+const TEAMS = [
+  { name:'Engineering', members:12, cards:8,  spend:10014.16, budget:50000, cadence:'Month' },
+  { name:'Marketing',   members:6,  cards:5,  spend:0,        budget:12000, cadence:'Month' },
+  { name:'Finance',     members:4,  cards:3,  spend:0,        budget:5000,  cadence:'Month' },
+  { name:'Operations',  members:8,  cards:6,  spend:123,      budget:10000, cadence:'Month' },
+  { name:'Sales',       members:10, cards:7,  spend:0,        budget:40000, cadence:'Month' },
+  { name:'CS',          members:5,  cards:4,  spend:234,      budget:1000,  cadence:'Month' },
+];
+
+const AVATARS = [
+  { initials:'DW', color:'#6366F1' },
+  { initials:'MT', color:'#F97316' },
+  { initials:'JB', color:'#10B981' },
+  { initials:'SB', color:'#F59E0B' },
+];
+
+/* ──────────────────────
+   RENDER HELPERS
+────────────────────── */
+function typeBadge(type, sm=false) {
+  const map = {
+    department: ['badge-dept',  'Department'],
+    tag:        ['badge-tag',   'Tag'],
+    field:      ['badge-field', 'Field'],
+  };
+  const [cls, label] = map[type] || ['','Unknown'];
+  return `<span class="badge ${cls}" style="${sm?'padding:2px 6px; font-size:11px;':''}"><span class="badge-dot"></span>${label}</span>`;
+}
+
+function mapStatus(m) {
+  if (m.on) return `<span class="map-status mapped">
+    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+    → ${m.field}
+  </span>`;
+  return `<span class="map-status unmapped">— Not configured</span>`;
+}
+
+function avatarStack(n, teamName) {
+  const avs = AVATARS.slice(0, Math.min(n, 3));
+  let html = '<div class="avatar-stack">';
+  avs.forEach(a => {
+    html += `<div class="av" style="background:${a.color};">${a.initials}</div>`;
+  });
+  if (n > 3) {
+    html += `<div class="av av-more">+${n-3}</div>`;
+  }
+  html += '</div>';
+  return html;
+}
+
+/* ──────────────────────
+   RENDER ATTR TABLE
+────────────────────── */
+let currentFilter = 'all';
+let currentSearch = '';
+
+function renderAttrs() {
+  const tbody = document.getElementById('attr-tbody');
+  let rows = ATTRS;
+
+  if (currentFilter === 'archived') {
+    rows = [];
+  } else if (currentFilter !== 'all') {
+    rows = rows.filter(a => a.type === currentFilter);
+  }
+
+  if (currentSearch.trim()) {
+    const q = currentSearch.toLowerCase();
+    rows = rows.filter(a => a.name.toLowerCase().includes(q));
+  }
+
+  if (rows.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7"><div class="empty">
+      <div class="empty-icon">🏷️</div>
+      <div class="empty-title">${currentFilter === 'archived' ? 'No archived attributes' : 'No attributes found'}</div>
+      <div class="empty-desc">${currentFilter === 'archived' ? 'Archived attributes will appear here.' : 'Try a different search or create a new attribute.'}</div>
+      ${currentFilter !== 'archived' ? `<button class="btn btn-primary" onclick="openCreate()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Create attribute</button>` : ''}
+    </div></td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = rows.map(a => `
+    <tr onclick="openEdit(${a.id})">
+      <td>
+        <div class="attr-cell">
+          <div class="attr-swatch" style="background:${a.color};"></div>
+          <div>
+            <div class="attr-name">${a.name}</div>
+            <div class="attr-sub">${a.txCount.toLocaleString()} transactions</div>
+          </div>
+        </div>
+      </td>
+      <td>${typeBadge(a.type)}</td>
+      <td>
+        <span style="font-size:13px; color:var(--gray-600);">
+          ${a.cardinality === 'one' ? '1 value' : 'Multiple'}
+        </span>
+      </td>
+      <td>
+        ${a.inputType === 'freetext'
+          ? '<span class="chip">Free text</span>'
+          : `<span class="chip">${a.values.length === 89 ? '89' : a.values.length} options</span>`
+        }
+      </td>
+      <td>${mapStatus(a.mapping)}</td>
+      <td>
+        ${a.automation.length > 0
+          ? `<span class="chip chip-teal">${a.automation.length} rule${a.automation.length > 1 ? 's' : ''}</span>`
+          : `<span style="color:var(--gray-300); font-size:13px;">—</span>`
+        }
+      </td>
+      <td onclick="event.stopPropagation()">
+        <button class="icon-btn" onclick="toast('Actions: Edit · Duplicate · Archive')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
+        </button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+/* ──────────────────────
+   RENDER TEAMS
+────────────────────── */
+function renderTeams() {
+  document.getElementById('teams-grid').innerHTML = TEAMS.map(t => {
+    const pct = Math.min((t.spend / t.budget) * 100, 100);
+    const over = t.spend > t.budget;
+    return `
+      <div class="team-card">
+        <div class="team-name">${t.name}</div>
+        <div class="team-stats-row">
+          <span><span class="team-stat-num">${t.members}</span> members</span>
+          <span><span class="team-stat-num">${t.cards}</span> cards</span>
+        </div>
+        <div class="budget-block">
+          <div class="brow">
+            <span class="blabel">Spent</span>
+            <span class="bamount ${over ? 'over' : ''}">$${t.spend.toLocaleString()}</span>
+          </div>
+          <div class="brow">
+            <span class="blabel">Budget</span>
+            <span class="bamount">$${t.budget.toLocaleString()} / ${t.cadence}</span>
+          </div>
+          <div class="bbar-track">
+            <div class="bbar-fill ${over ? 'over' : ''}" style="width:${pct}%;"></div>
+          </div>
+        </div>
+        <div class="team-actions">
+          <button class="btn btn-secondary btn-sm">Members</button>
+          <button class="btn btn-secondary btn-sm">Cards</button>
+          <button class="btn btn-secondary btn-sm">Approvals</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+/* ──────────────────────
+   TABS + SEARCH
+────────────────────── */
+function filterTab(type, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  currentFilter = type;
+  renderAttrs();
+}
+
+function filterSearch(val) {
+  currentSearch = val;
+  renderAttrs();
+}
+
+/* ──────────────────────
+   VIEW SWITCHING
+────────────────────── */
+function setView(v) {
+  ['attributes','teams','transaction','insights'].forEach(id => {
+    document.getElementById('view-' + id).style.display = 'none';
+    const pb = document.getElementById('pb-' + id);
+    if (pb) pb.classList.remove('active');
+  });
+  document.getElementById('view-' + v).style.display = '';
+  const pb = document.getElementById('pb-' + v);
+  if (pb) pb.classList.add('active');
+
+  // Nav
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const navMap = { attributes: 'nav-attributes', teams: 'nav-teams', insights: 'nav-insights' };
+  if (navMap[v]) document.getElementById(navMap[v]).classList.add('active');
+}
+
+function goto(v) { setView(v); }
+
+/* ──────────────────────
+   CREATE DRAWER
+────────────────────── */
+let createStep = 1;
+let chosenType = null;
+
+function openCreate() {
+  createStep = 1;
+  chosenType = null;
+  ['dept','tag','field'].forEach(k => document.getElementById('tc-' + k).classList.remove('sel'));
+  document.getElementById('cs1').style.display = '';
+  document.getElementById('cs2').style.display = 'none';
+  document.getElementById('cs3').style.display = 'none';
+  document.getElementById('create-step-label').textContent = 'Step 1 of 3 — Choose type';
+  document.getElementById('create-back').style.display = 'none';
+  document.getElementById('create-next').textContent = 'Next →';
+  document.getElementById('field-input-type').style.display = 'none';
+  document.getElementById('dept-extras').style.display = 'none';
+  open('create-drawer');
+}
+
+function pickType(t) {
+  chosenType = t;
+  ['dept','tag','field'].forEach(k => document.getElementById('tc-' + k).classList.remove('sel'));
+  const keyMap = { department: 'dept', tag: 'tag', field: 'field' };
+  document.getElementById('tc-' + keyMap[t]).classList.add('sel');
+  document.getElementById('field-input-type').style.display = t === 'field' ? '' : 'none';
+  document.getElementById('dept-extras').style.display  = t === 'department' ? '' : 'none';
+}
+
+function createNext() {
+  if (createStep === 1) {
+    if (!chosenType) { toast('Please select an attribute type'); return; }
+    createStep = 2;
+    document.getElementById('cs1').style.display = 'none';
+    document.getElementById('cs2').style.display = '';
+    document.getElementById('create-step-label').textContent = 'Step 2 of 3 — Configure values';
+    document.getElementById('create-back').style.display = '';
+  } else if (createStep === 2) {
+    createStep = 3;
+    document.getElementById('cs2').style.display = 'none';
+    document.getElementById('cs3').style.display = '';
+    document.getElementById('create-step-label').textContent = 'Step 3 of 3 — Connections';
+    document.getElementById('create-next').textContent = 'Create attribute';
+  } else {
+    closeAll();
+    toast('Attribute created successfully');
+  }
+}
+
+function createBack() {
+  if (createStep === 2) {
+    createStep = 1;
+    document.getElementById('cs2').style.display = 'none';
+    document.getElementById('cs1').style.display = '';
+    document.getElementById('create-step-label').textContent = 'Step 1 of 3 — Choose type';
+    document.getElementById('create-back').style.display = 'none';
+    document.getElementById('create-next').textContent = 'Next →';
+  } else if (createStep === 3) {
+    createStep = 2;
+    document.getElementById('cs3').style.display = 'none';
+    document.getElementById('cs2').style.display = '';
+    document.getElementById('create-step-label').textContent = 'Step 2 of 3 — Configure values';
+    document.getElementById('create-next').textContent = 'Next →';
+  }
+}
+
+/* ──────────────────────
+   EDIT DRAWER
+────────────────────── */
+function openEdit(id) {
+  const a = ATTRS.find(x => x.id === id);
+  if (!a) return;
+
+  document.getElementById('ed-title').textContent = a.name;
+  document.getElementById('ed-badge').innerHTML = typeBadge(a.type);
+
+  const valRows = a.inputType === 'predefined' && a.values.length > 0
+    ? `<div class="form-group">
+        <label class="form-label">Predefined values</label>
+        <div class="values-list">
+          ${a.values.slice(0,5).map(v=>`<div class="value-row"><span>${v}</span><button class="icon-btn" style="font-size:11px;">✕</button></div>`).join('')}
+          ${a.values.length > 5 ? `<div class="value-row" style="color:var(--gray-400); font-size:12px; justify-content:center;">+${a.values.length - 5} more values</div>` : ''}
+        </div>
+        <div class="value-add"><input class="form-input" type="text" placeholder="Add a value…" style="flex:1;"><button class="btn btn-secondary">Add</button></div>
+      </div>`
+    : a.inputType === 'freetext'
+      ? `<div class="form-group"><span class="chip">Free text input — no predefined list</span></div>`
+      : '';
+
+  const mappingBlock = a.mapping.on
+    ? `<div class="banner banner-success" style="margin-bottom:14px;">
+        <svg class="banner-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+        <div class="banner-body" style="font-size:12.5px;">Mapped to QuickBooks <strong>${a.mapping.field}</strong></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">QuickBooks field</label>
+        <select class="form-input">
+          ${['Classes','Accounts','Customers','Vendors','Property'].map(f=>`<option${f===a.mapping.field?' selected':''}>${f}</option>`).join('')}
+        </select>
+      </div>`
+    : `<div class="toggle-row">
+        <div><div class="toggle-label">Enable QuickBooks mapping</div><div class="toggle-hint">Map values to a QuickBooks field</div></div>
+        <div class="toggle" onclick="this.classList.toggle('on')"></div>
+      </div>`;
+
+  const autoBlock = a.automation.length > 0
+    ? a.automation.map(r=>`<div class="rule-row">
+        <span>When <strong>${r.when}</strong> is <strong>"${r.is}"</strong> → apply <strong>${r.apply}</strong></span>
+        <button class="icon-btn" style="font-size:11px; margin-left:auto;">✕</button>
+      </div>`).join('') + `<button class="btn btn-ghost btn-sm" style="margin-top:6px;">+ Add rule</button>`
+    : `<p style="font-size:13px; color:var(--gray-400); margin-bottom:12px;">No automation rules yet.</p>
+       <button class="btn btn-secondary btn-sm">+ Add automation rule</button>`;
+
+  const deptBlock = a.type === 'department' && a.linkedTeam
+    ? `<hr class="divider">
+       <div class="section-label">Team link</div>
+       <div class="banner banner-info" style="font-size:12.5px;">
+         <svg class="banner-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>
+         <div class="banner-body">Linked to <strong>${a.linkedTeam}</strong> team. Manage members, cards, and approvals in <a href="#" onclick="closeAll(); goto('teams'); return false;" style="color:inherit; font-weight:600; text-decoration:underline;">Teams</a>.</div>
+       </div>`
+    : '';
+
+  document.getElementById('ed-body').innerHTML = `
+    <div class="stats-grid">
+      <div class="stat-box"><div class="stat-val">${a.txCount.toLocaleString()}</div><div class="stat-lbl">Transactions tagged</div></div>
+      <div class="stat-box"><div class="stat-val">${a.inputType === 'freetext' ? '∞' : a.values.length}</div><div class="stat-lbl">${a.inputType === 'freetext' ? 'Free text' : 'Values'}</div></div>
+      <div class="stat-box"><div class="stat-val">${a.automation.length}</div><div class="stat-lbl">Auto rules</div></div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Name</label>
+      <input class="form-input" value="${a.name}">
+    </div>
+
+    ${valRows}
+
+    <hr class="divider">
+    <div class="section-label">Accounting mapping</div>
+    ${mappingBlock}
+
+    <hr class="divider">
+    <div class="section-label">Automation</div>
+    ${autoBlock}
+
+    ${deptBlock}
+  `;
+
+  open('edit-drawer');
+}
+
+function archiveAndClose() {
+  closeAll();
+  toast('Attribute archived');
+}
+
+/* ──────────────────────
+   DRAWER UTILS
+────────────────────── */
+function open(id) {
+  document.getElementById('overlay').classList.add('open');
+  document.getElementById(id).classList.add('open');
+}
+
+function closeAll() {
+  document.getElementById('overlay').classList.remove('open');
+  document.querySelectorAll('.drawer').forEach(d => d.classList.remove('open'));
+}
+
+/* ──────────────────────
+   TOAST
+────────────────────── */
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = '✓ ' + msg;
+  el.style.opacity = '1';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.style.opacity = '0'; }, 2600);
+}
+
+/* ──────────────────────
+   INIT
+────────────────────── */
+renderAttrs();
+renderTeams();
+</script>
+</body>
+</html>

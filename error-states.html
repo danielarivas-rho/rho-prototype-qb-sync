@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rho · Invoice Sync — Error States</title>
+<link rel="stylesheet" href="rho-shared.css">
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+<style>
+body { background: var(--bg-page); }
+
+/* ─── Page header ─── */
+.doc-header {
+  padding: 36px 40px 28px;
+  border-bottom: 1px solid var(--bg-border);
+  background: var(--bg-white);
+}
+.doc-title { font-family: var(--font-heading); font-size: 22px; font-weight: 700; color: var(--fg-strong); margin-bottom: 4px; }
+.doc-sub { font-size: 13.5px; color: var(--fg-light); line-height: 1.5; max-width: 680px; }
+
+/* ─── Section ─── */
+.section { padding: 28px 40px 0; }
+.section-heading {
+  font-size: 11px; font-weight: 600; color: var(--fg-light);
+  text-transform: uppercase; letter-spacing: 0.08em;
+  margin-bottom: 16px; display: flex; align-items: center; gap: 8px;
+}
+.section-heading::after { content: ''; flex: 1; height: 1px; background: var(--bg-border); }
+
+/* ─── Grid ─── */
+.states-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; padding-bottom: 40px; }
+.states-grid.two-col { grid-template-columns: repeat(2, 1fr); }
+
+/* ─── State card ─── */
+.state-card {
+  background: var(--bg-white); border: 1px solid var(--bg-border);
+  border-radius: var(--r-xl); overflow: hidden;
+}
+.state-card.gap { border-color: var(--bg-border); opacity: 0.85; }
+
+.card-meta {
+  padding: 14px 16px 10px;
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+}
+.card-name { font-size: 13px; font-weight: 600; color: var(--fg-strong); margin-bottom: 3px; }
+.card-desc { font-size: 12px; color: var(--fg-light); line-height: 1.45; }
+.card-chips { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
+.context-chip {
+  font-size: 10.5px; font-weight: 500; padding: 2px 7px; border-radius: var(--r-pill);
+  background: var(--bg-muted); color: var(--fg-light); white-space: nowrap;
+}
+.context-chip.drawer  { background: var(--bg-info-light);  color: var(--fg-info); }
+.context-chip.invoice { background: var(--bg-purple-light); color: var(--fg-purple); }
+.context-chip.silent  { background: var(--bg-warn-light);  color: var(--fg-warning); }
+.context-chip.global  { background: var(--bg-error-light); color: var(--fg-negative); }
+
+.card-preview {
+  padding: 12px 14px 14px;
+  border-top: 1px solid var(--bg-border-soft);
+  background: var(--bg-subtle);
+}
+
+/* ─── Action note ─── */
+.card-action {
+  padding: 10px 16px; border-top: 1px solid var(--bg-border-soft);
+  font-size: 12px; color: var(--fg-light);
+  display: flex; align-items: flex-start; gap: 6px;
+}
+.card-action i { flex-shrink: 0; margin-top: 1px; }
+
+/* ─── Reused drawer components (slimmed down for preview) ─── */
+.error-banner {
+  display: flex; gap: 8px; background: var(--bg-error-light);
+  border: 1px solid #FCCBCF; border-radius: var(--r-lg);
+  padding: 10px 12px; font-size: 12px; color: var(--fg-negative); line-height: 1.5;
+}
+.error-banner .icon { flex-shrink: 0; margin-top: 1px; }
+
+.info-banner {
+  display: flex; gap: 8px; background: var(--bg-info-light);
+  border: 1px solid #BFD9EE; border-radius: var(--r-lg);
+  padding: 10px 12px; font-size: 12px; color: var(--fg-info); line-height: 1.5;
+}
+
+.warn-banner {
+  display: flex; gap: 8px; background: var(--bg-warn-light);
+  border: 1px solid #F5DFA0; border-radius: var(--r-lg);
+  padding: 10px 12px; font-size: 12px; color: var(--fg-warning); line-height: 1.5;
+}
+
+.sync-card-mini {
+  background: var(--bg-white); border: 1px solid var(--bg-border);
+  border-radius: var(--r-lg); margin-bottom: 10px; overflow: hidden;
+}
+.sync-row-mini {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 12px;
+}
+.sync-row-mini .sync-when { font-size: 12px; color: var(--fg-light); flex: 1; }
+.sync-now-mini {
+  font-size: 12px; font-weight: 600; color: var(--fg-strong);
+  border: none; background: none; cursor: pointer; font-family: var(--font-body);
+}
+
+/* Badge variants needed here */
+.badge-update { background: var(--bg-warn-light); color: var(--fg-warning); }
+
+/* ─── QB status rows (invoice modal style) ─── */
+.qb-status-rows { display: flex; flex-direction: column; gap: 5px; }
+.qb-status-row {
+  display: flex; align-items: center; gap: 6px; font-size: 12.5px;
+}
+
+/* ─── Silent gap callout ─── */
+.gap-callout {
+  display: flex; gap: 7px; background: var(--bg-warn-light);
+  border: 1px solid #F5DFA0; border-radius: var(--r-md);
+  padding: 9px 11px; font-size: 12px; color: var(--fg-warning); line-height: 1.45;
+}
+
+/* ─── Status row (page header) ─── */
+.page-status {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 40px; border-bottom: 1px solid var(--bg-border);
+  background: var(--bg-white); font-size: 12.5px; color: var(--fg-light);
+}
+.legend-item { display: flex; align-items: center; gap: 5px; }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="doc-header">
+  <div class="doc-title">Invoice Sync — Error States</div>
+  <div class="doc-sub">All possible error and exception states for the invoice payment → QuickBooks sync flow. Covers transaction-level errors in the Accounting dashboard, invoice-level states in the Invoicing product, and silent V1 gaps that are currently not surfaced to users.</div>
+</div>
+
+<!-- Legend -->
+<div class="page-status">
+  <div class="legend-item"><span class="context-chip drawer">Accounting drawer</span> Transaction-level, surfaced in the drawer</div>
+  <div style="color:var(--fg-subdued)">·</div>
+  <div class="legend-item"><span class="context-chip invoice">Invoice modal</span> Invoice-level, surfaced in Invoicing</div>
+  <div style="color:var(--fg-subdued)">·</div>
+  <div class="legend-item"><span class="context-chip silent">Silent — V1 gap</span> Currently not surfaced to the user</div>
+  <div style="color:var(--fg-subdued)">·</div>
+  <div class="legend-item"><span class="context-chip global">Global</span> Affects all syncs</div>
+</div>
+
+<!-- ── SECTION 1: Accounting dashboard / drawer ── -->
+<div class="section">
+  <div class="section-heading">Accounting dashboard · Transaction drawer</div>
+  <div class="states-grid">
+
+    <!-- 1. Closed accounting period -->
+    <div class="state-card">
+      <div class="card-meta">
+        <div>
+          <div class="card-name">Closed accounting period</div>
+          <div class="card-desc">Deposit was synced to QB, then reclassified as Invoice Payment, but the accounting period is now closed. QB won't allow the deposit to be deleted or reclassified.</div>
+        </div>
+        <div class="card-chips">
+          <span class="context-chip drawer">Accounting drawer</span>
+        </div>
+      </div>
+      <div class="card-preview">
+        <div class="error-banner" style="margin-bottom:10px">
+          <i data-lucide="alert-circle" style="width:14px;height:14px" class="icon"></i>
+          <div><strong style="display:block;margin-bottom:2px">Sync error</strong>
+          This payment was previously synced as a deposit. It can't be reclassified because the <strong>April 2026</strong> period is closed in QuickBooks. <a href="#" style="color:var(--fg-negative);font-weight:500">Reopen the period in QuickBooks</a>, then re-sync.</div>
+        </div>
+        <div class="sync-card-mini">
+          <div class="sync-row-mini">
+            <span class="badge badge-error">Sync error</span>
+            <span class="sync-when">Failed to sync</span>
+            <button class="sync-now-mini">Sync now</button>
+          </div>
+        </div>
+      </div>
+      <div class="card-action">
+        <i data-lucide="arrow-right" style="width:12px;height:12px;color:var(--fg-subdued)"></i>
+        User reopens the period in QBO, returns to Rho, clicks Sync now.
+      </div>
+    </div>
+
+    <!-- 2. Parent invoice not in QB -->
+    <div class="state-card">
+      <div class="card-meta">
+        <div>
+          <div class="card-name">Parent invoice not in QuickBooks</div>
+          <div class="card-desc">The Invoice Payment can't link to a QB Invoice because the invoice itself was never pushed — typically caused by a customer sync failure upstream.</div>
+        </div>
+        <div class="card-chips">
+          <span class="context-chip drawer">Accounting drawer</span>
+        </div>
+      </div>
+      <div class="card-preview">
+        <div class="error-banner" style="margin-bottom:10px">
+          <i data-lucide="alert-circle" style="width:14px;height:14px" class="icon"></i>
+          <div><strong style="display:block;margin-bottom:2px">Sync error</strong>
+          This payment couldn't sync because the parent invoice isn't in QuickBooks. This is usually caused by a customer sync issue. <a href="accounting-settings.html" style="color:var(--fg-negative);font-weight:500">Check Customer Sync</a> in Settings, then re-sync.</div>
+        </div>
+        <div class="sync-card-mini">
+          <div class="sync-row-mini">
+            <span class="badge badge-error">Sync error</span>
+            <span class="sync-when">Failed to sync</span>
+            <button class="sync-now-mini">Sync now</button>
+          </div>
+        </div>
+      </div>
+      <div class="card-action">
+        <i data-lucide="arrow-right" style="width:12px;height:12px;color:var(--fg-subdued)"></i>
+        User checks Customer Sync in Settings, fixes the upstream failure, re-syncs.
+      </div>
+    </div>
+
+    <!-- 3. QB connection broken -->
+    <div class="state-card">
+      <div class="card-meta">
+        <div>
+          <div class="card-name">QuickBooks connection broken</div>
+          <div class="card-desc">The QBO integration is disconnected or the auth token has expired. All syncs are blocked until reconnected.</div>
+        </div>
+        <div class="card-chips">
+          <span class="context-chip global">Global</span>
+          <span class="context-chip drawer">Accounting drawer</span>
+        </div>
+      </div>
+      <div class="card-preview">
+        <div class="error-banner" style="margin-bottom:10px">
+          <i data-lucide="alert-circle" style="width:14px;height:14px" class="icon"></i>
+          <div><strong style="display:block;margin-bottom:2px">Sync error</strong>
+          There is a problem with your QuickBooks connection. <a href="#" style="color:var(--fg-negative);font-weight:500">Check your integration status</a> in Integrations, then re-sync.</div>
+        </div>
+        <div class="sync-card-mini">
+          <div class="sync-row-mini">
+            <span class="badge badge-error">Sync error</span>
+            <span class="sync-when">Failed to sync</span>
+            <button class="sync-now-mini">Sync now</button>
+          </div>
+        </div>
+      </div>
+      <div class="card-action">
+        <i data-lucide="arrow-right" style="width:12px;height:12px;color:var(--fg-subdued)"></i>
+        User reconnects QBO in Integrations. All queued syncs retry.
+      </div>
+    </div>
+
+    <!-- 4. Generic attribute error -->
+    <div class="state-card">
+      <div class="card-meta">
+        <div>
+          <div class="card-name">Invalid accounting attribute</div>
+          <div class="card-desc">A GL account, class, or vendor reference on the transaction no longer exists in QuickBooks — typically caused by a deleted or renamed QB account.</div>
+        </div>
+        <div class="card-chips">
+          <span class="context-chip drawer">Accounting drawer</span>
+        </div>
+      </div>
+      <div class="card-preview">
+        <div class="error-banner" style="margin-bottom:10px">
+          <i data-lucide="alert-circle" style="width:14px;height:14px" class="icon"></i>
+          <div><strong style="display:block;margin-bottom:2px">Sync error</strong>
+          Invalid accounting attribute reference: account not found in QuickBooks. <a href="#" style="color:var(--fg-negative);font-weight:500">Refresh attributes</a> and try again.</div>
+        </div>
+        <div class="sync-card-mini">
+          <div class="sync-row-mini">
+            <span class="badge badge-error">Sync error</span>
+            <span class="sync-when">Failed to sync</span>
+            <button class="sync-now-mini">Sync now</button>
+          </div>
+        </div>
+      </div>
+      <div class="card-action">
+        <i data-lucide="arrow-right" style="width:12px;height:12px;color:var(--fg-subdued)"></i>
+        User refreshes attributes, re-assigns a valid account, re-syncs.
+      </div>
+    </div>
+
+    <!-- 5. Update required -->
+    <div class="state-card">
+      <div class="card-meta">
+        <div>
+          <div class="card-name">Deposit needs reclassification</div>
+          <div class="card-desc">Not an error — a transitional action state. A previously synced Deposit needs to be replaced with an Invoice Payment in QB. Re-sync will delete the Deposit and push a Payment object.</div>
+        </div>
+        <div class="card-chips">
+          <span class="context-chip drawer">Accounting drawer</span>
+        </div>
+      </div>
+      <div class="card-preview">
+        <div style="margin-bottom:10px;padding:9px 11px;background:var(--bg-muted);border:1px solid var(--bg-border);border-radius:var(--r-lg);font-size:12px;display:flex;align-items:flex-start;gap:7px">
+          <i data-lucide="info" style="width:13px;height:13px;color:var(--fg-light);flex-shrink:0;margin-top:1px"></i>
+          <span style="color:var(--fg-standard);line-height:1.45">Reclassified from <strong>Banking Deposit</strong> to <strong>Invoice Payment</strong> on Jun 01, 2026 — matched to Invoice <span style="color:var(--fg-brand-dark);font-weight:500">INV-2026-0156</span>.</span>
+        </div>
+        <div class="sync-card-mini">
+          <div class="sync-row-mini">
+            <span class="badge badge-update">Update required</span>
+            <span class="sync-when">Previously synced as Deposit</span>
+            <button class="sync-now-mini">Re-sync now</button>
+          </div>
+        </div>
+        <div style="font-size:11.5px;color:var(--fg-light);padding:6px 2px;display:flex;align-items:center;gap:5px">
+          <i data-lucide="info" style="width:11px;height:11px;color:var(--fg-subdued)"></i>
+          Auto-sync is on — will re-sync on next cycle
+        </div>
+      </div>
+      <div class="card-action">
+        <i data-lucide="arrow-right" style="width:12px;height:12px;color:var(--fg-subdued)"></i>
+        If auto-sync is on, resolves automatically. Otherwise user clicks Re-sync now.
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ── SECTION 2: Invoice modal ── -->
+<div class="section">
+  <div class="section-heading">Invoicing product · Invoice modal</div>
+  <div class="states-grid two-col">
+
+    <!-- 6. Customer not in QB -->
+    <div class="state-card">
+      <div class="card-meta">
+        <div>
+          <div class="card-name">Customer not in QuickBooks</div>
+          <div class="card-desc">Customer Sync is off, or the customer push failed. The invoice can't sync to QB without a matching QB Customer. Blocks both the invoice object and the payment sync.</div>
+        </div>
+        <div class="card-chips">
+          <span class="context-chip invoice">Invoice modal</span>
+          <span class="context-chip drawer">Accounting drawer</span>
+        </div>
+      </div>
+      <div class="card-preview">
+        <div style="font-size:11px;font-weight:600;color:var(--fg-light);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:8px">QuickBooks</div>
+        <div class="warn-banner">
+          <i data-lucide="alert-triangle" style="width:13px;height:13px;flex-shrink:0;margin-top:1px"></i>
+          <div>Customer not in QuickBooks. <a href="accounting-settings.html" style="color:var(--fg-warning);font-weight:500">Enable Customer Sync</a> in Accounting Settings to sync this invoice.</div>
+        </div>
+      </div>
+      <div class="card-action">
+        <i data-lucide="arrow-right" style="width:12px;height:12px;color:var(--fg-subdued)"></i>
+        User enables Customer Sync in Settings. Next daily sync (or immediate sync) pushes the customer, then the invoice syncs on next status change.
+      </div>
+    </div>
+
+    <!-- 7. External payment -->
+    <div class="state-card">
+      <div class="card-meta">
+        <div>
+          <div class="card-name">Invoice paid externally</div>
+          <div class="card-desc">Invoice is marked paid in Rho, but payment came via check or wire outside Rho — no bank deposit to reclassify. QB Invoice closes but no QB Payment object is created, leaving AR unclosed. <strong style="color:var(--fg-warning)">Behavior TBD — open question before launch.</strong></div>
+        </div>
+        <div class="card-chips">
+          <span class="context-chip invoice">Invoice modal</span>
+        </div>
+      </div>
+      <div class="card-preview">
+        <div style="font-size:11px;font-weight:600;color:var(--fg-light);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:8px">QuickBooks</div>
+        <div class="warn-banner">
+          <i data-lucide="alert-triangle" style="width:13px;height:13px;flex-shrink:0;margin-top:1px"></i>
+          <div>This invoice was paid outside Rho. The invoice is marked paid in QuickBooks, but no payment record was created — your AR balance may not be fully cleared. <a href="#" style="color:var(--fg-warning);font-weight:500">Learn more</a></div>
+        </div>
+      </div>
+      <div class="card-action">
+        <i data-lucide="alert-triangle" style="width:12px;height:12px;color:var(--fg-warning)"></i>
+        Open question — needs a defined behavior and user-facing communication before GA. Potential blocker for SMB users who accept payments outside Rho.
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ── SECTION 3: Silent V1 gaps ── -->
+<div class="section">
+  <div class="section-heading">Silent in V1 — not currently surfaced to the user</div>
+  <div class="states-grid">
+
+    <!-- 8. DisplayName collision -->
+    <div class="state-card gap">
+      <div class="card-meta">
+        <div>
+          <div class="card-name">Customer name collision</div>
+          <div class="card-desc">A QB Vendor or Employee already has the same DisplayName as the Rho customer being pushed. V1 silently appends " (Rho)" and retries. User sees a mismatched name in QB with no explanation.</div>
+        </div>
+        <div class="card-chips">
+          <span class="context-chip silent">Silent — V1 gap</span>
+        </div>
+      </div>
+      <div class="card-preview">
+        <div style="font-size:11.5px;color:var(--fg-light);margin-bottom:8px;font-style:italic">Currently silent. Proposed future state:</div>
+        <div class="gap-callout">
+          <i data-lucide="alert-triangle" style="width:13px;height:13px;flex-shrink:0;margin-top:1px"></i>
+          <div>Customer <strong>Vertex Analytics LLC</strong> was created in QuickBooks as <strong>Vertex Analytics LLC (Rho)</strong> because the original name was already in use. <a href="#" style="color:var(--fg-warning);font-weight:500">Review in Customers</a></div>
+        </div>
+      </div>
+      <div class="card-action">
+        <i data-lucide="info" style="width:12px;height:12px;color:var(--fg-subdued)"></i>
+        Not blocking — sync succeeds. But user may be confused by the renamed customer in QB.
+      </div>
+    </div>
+
+    <!-- 9. Customer deactivation blocked -->
+    <div class="state-card gap">
+      <div class="card-meta">
+        <div>
+          <div class="card-name">Customer deactivation rejected</div>
+          <div class="card-desc">Rho attempts to deactivate a customer in QB, but QB rejects it because the customer has open invoices. V1 silently skips the deactivation.</div>
+        </div>
+        <div class="card-chips">
+          <span class="context-chip silent">Silent — V1 gap</span>
+        </div>
+      </div>
+      <div class="card-preview">
+        <div style="font-size:11.5px;color:var(--fg-light);margin-bottom:8px;font-style:italic">Currently silent. Proposed future state:</div>
+        <div class="gap-callout">
+          <i data-lucide="alert-triangle" style="width:13px;height:13px;flex-shrink:0;margin-top:1px"></i>
+          <div>Customer <strong>Harbor Tech Inc</strong> couldn't be deactivated in QuickBooks — they have open invoices. <a href="#" style="color:var(--fg-warning);font-weight:500">View in QuickBooks</a></div>
+        </div>
+      </div>
+      <div class="card-action">
+        <i data-lucide="info" style="width:12px;height:12px;color:var(--fg-subdued)"></i>
+        Not blocking for invoice sync. Risk: customer stays active in QB when it should be inactive.
+      </div>
+    </div>
+
+    <!-- 10. Invoice edited in QB directly -->
+    <div class="state-card gap">
+      <div class="card-meta">
+        <div>
+          <div class="card-name">Invoice edited directly in QB</div>
+          <div class="card-desc">User or accountant modifies the invoice in QuickBooks. Next Rho sync will overwrite it silently. V1 accepted risk — Rho is source of truth, but user gets no warning in QB that this will happen.</div>
+        </div>
+        <div class="card-chips">
+          <span class="context-chip silent">Silent — V1 gap</span>
+        </div>
+      </div>
+      <div class="card-preview">
+        <div style="font-size:11.5px;color:var(--fg-light);margin-bottom:8px;font-style:italic">Currently silent. Proposed future state (QB-side note):</div>
+        <div class="gap-callout">
+          <i data-lucide="alert-triangle" style="width:13px;height:13px;flex-shrink:0;margin-top:1px"></i>
+          <div>This invoice is managed by Rho. Edits made here will be overwritten the next time Rho syncs. Make changes in Rho instead.</div>
+        </div>
+      </div>
+      <div class="card-action">
+        <i data-lucide="info" style="width:12px;height:12px;color:var(--fg-subdued)"></i>
+        Not detectable from Rho's side in V1. Mitigation would require a QB PrivateNote on the invoice object.
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div style="height:40px"></div>
+
+<script>lucide.createIcons();</script>
+<button id="proto-fix-btn" onclick="protoFixPreview()">⊞ Fix preview</button><script>function protoFixPreview(){var b=document.getElementById("proto-fix-btn");try{window.resizeTo(1440,900);}catch(e){}document.documentElement.style.minWidth="1440px";b.classList.add("fixed");b.textContent="✓ Fixed";setTimeout(function(){b.classList.remove("fixed");b.textContent="Fix preview";document.documentElement.style.minWidth="";},2000);}</script></body>
+</html>

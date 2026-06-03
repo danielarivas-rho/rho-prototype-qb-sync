@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rho: Settings - Accounting</title>
+<link rel="stylesheet" href="rho-shared.css">
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+<style>
+/* ─── Tabs ─── */
+.tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--bg-border); margin-bottom: 20px; }
+.tab {
+  padding: 9px 14px; font-size: 13.5px; font-weight: 500;
+  color: var(--fg-light); cursor: pointer; border: none; background: none;
+  font-family: var(--font-body); position: relative;
+  border-radius: var(--r-md) var(--r-md) 0 0;
+  transition: color 0.1s;
+}
+.tab:hover { color: var(--fg-standard); background: var(--bg-subtle); }
+.tab.active { color: var(--fg-strong); }
+.tab.active::after {
+  content: ''; position: absolute; bottom: -1px; left: 0; right: 0;
+  height: 2px; background: var(--fg-brand); border-radius: 2px 2px 0 0;
+}
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* ─── Setting rows ─── */
+.setting-card {
+  background: var(--bg-white);
+  border: 1px solid var(--bg-border); border-radius: var(--r-lg);
+  overflow: hidden; margin-bottom: 10px;
+}
+.setting-row {
+  display: flex; align-items: flex-start;
+  justify-content: space-between; gap: 20px;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--bg-border-soft);
+}
+.setting-row:last-child { border-bottom: none; }
+.setting-icon-row { display: flex; align-items: flex-start; gap: 12px; }
+.setting-icon {
+  width: 32px; height: 32px; border-radius: var(--r-md);
+  background: var(--bg-subtle); display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; color: var(--fg-light); margin-top: 1px;
+}
+.setting-icon.brand { background: var(--bg-brand-light); color: var(--fg-brand-dark); }
+.setting-icon.warn  { background: var(--bg-warn-light);  color: var(--fg-warning); }
+.setting-icon.info  { background: var(--bg-info-light);  color: var(--fg-info); }
+.setting-label-text { font-size: 13.5px; font-weight: 500; color: var(--fg-strong); line-height: 1.3; }
+.setting-desc  { font-size: 12.5px; color: var(--fg-light); margin-top: 3px; line-height: 1.5; max-width: 520px; }
+.setting-right { display: flex; align-items: flex-start; gap: 10px; flex-shrink: 0; padding-top: 2px; }
+
+/* learn more link */
+.learn-more { font-size: 12px; color: var(--fg-brand-dark); display: flex; align-items: center; gap: 3px; text-decoration: none; margin-top: 6px; }
+.learn-more:hover { text-decoration: underline; }
+
+/* Inline number input */
+.inline-group { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 12.5px; color: var(--fg-light); }
+.inline-input {
+  width: 56px; padding: 4px 8px; border: 1px solid var(--bg-border);
+  border-radius: var(--r-sm); font-size: 13px; font-family: var(--font-body);
+  color: var(--fg-strong); outline: none; background: var(--bg-white);
+}
+.inline-input:focus { border-color: var(--fg-brand); }
+
+/* Vendor select */
+.vendor-select {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 12px; border: 1px solid var(--bg-border);
+  border-radius: var(--r-md); cursor: pointer; min-width: 240px;
+  background: var(--bg-white);
+}
+.vendor-select:hover { border-color: var(--fg-brand); }
+.vendor-select input {
+  flex: 1; border: none; outline: none; background: none;
+  font-size: 13px; font-family: var(--font-body); color: var(--fg-strong);
+}
+.vendor-select input::placeholder { color: var(--fg-subdued); }
+
+/* New feature banner */
+.feature-banner {
+  background: var(--bg-brand-xlight);
+  border: 1px solid var(--bg-brand-light);
+  border-radius: var(--r-lg); padding: 14px 18px;
+  display: flex; align-items: flex-start; gap: 12px;
+  margin-bottom: 10px;
+}
+.feature-banner-icon {
+  width: 32px; height: 32px; border-radius: var(--r-md);
+  background: var(--fg-brand); color: white; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+.feature-banner-label { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg-brand-dark); margin-bottom: 3px; }
+.feature-banner-title { font-size: 13.5px; font-weight: 600; color: var(--fg-strong); }
+.feature-banner-desc { font-size: 12.5px; color: var(--fg-light); margin-top: 3px; }
+
+/* Recurring syncs */
+.sync-option-card {
+  background: var(--bg-white); border: 1px solid var(--bg-border);
+  border-radius: var(--r-lg); padding: 16px 18px; margin-bottom: 10px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.sync-option-title { font-size: 13.5px; font-weight: 500; color: var(--fg-strong); }
+.sync-option-desc  { font-size: 12.5px; color: var(--fg-light); margin-top: 2px; }
+.sync-freq-select {
+  display: flex; align-items: center; gap: 6px;
+  border: 1px solid var(--bg-border); border-radius: var(--r-md);
+  padding: 6px 10px; background: var(--bg-white); cursor: pointer;
+  font-size: 13px; color: var(--fg-standard); font-family: var(--font-body);
+}
+.sync-freq-select select {
+  border: none; outline: none; background: none;
+  font-family: var(--font-body); font-size: 13px; color: var(--fg-standard);
+  cursor: pointer;
+}
+</style>
+</head>
+<body>
+<div class="layout">
+
+  <!-- ══ SIDEBAR ══ -->
+  <nav class="sidebar">
+    <div class="sidebar-top">
+      <a class="logo" href="#">Rho</a>
+      <button class="sidebar-collapse"><i data-lucide="panel-left-close" style="width:15px;height:15px"></i></button>
+    </div>
+    <button class="org-switcher">
+      <div class="org-avatar">AQ</div>
+      <span class="org-name">AP QBO</span>
+      <i data-lucide="chevron-down" style="width:13px;height:13px;color:var(--fg-light)"></i>
+    </button>
+    <div class="nav">
+      <a class="nav-item" href="#"><i data-lucide="home" class="nav-icon"></i><span class="nav-label">Home</span></a>
+      <a class="nav-item" href="#"><i data-lucide="landmark" class="nav-icon"></i><span class="nav-label">Banking</span><i data-lucide="chevron-down" class="nav-chevron"></i></a>
+      <a class="nav-item" href="#"><i data-lucide="credit-card" class="nav-icon"></i><span class="nav-label">Cards</span><i data-lucide="chevron-down" class="nav-chevron"></i></a>
+      <a class="nav-item" href="#"><i data-lucide="users" class="nav-icon"></i><span class="nav-label">Vendors</span></a>
+      <a class="nav-item" href="#"><i data-lucide="bar-chart-2" class="nav-icon"></i><span class="nav-label">Reporting</span><i data-lucide="chevron-down" class="nav-chevron"></i></a>
+      <div class="nav-section-label">Workflows</div>
+      <a class="nav-item" href="invoicing.html"><i data-lucide="file-text" class="nav-icon"></i><span class="nav-label">Invoicing</span><span class="nav-badge">New</span><i data-lucide="chevron-down" class="nav-chevron"></i></a>
+      <a class="nav-item" href="#"><i data-lucide="receipt" class="nav-icon"></i><span class="nav-label">Expenses</span><i data-lucide="chevron-down" class="nav-chevron"></i></a>
+      <a class="nav-item" href="#"><i data-lucide="rotate-ccw" class="nav-icon"></i><span class="nav-label">Reimbursements</span><i data-lucide="chevron-down" class="nav-chevron"></i></a>
+      <a class="nav-item" href="#"><i data-lucide="send" class="nav-icon"></i><span class="nav-label">Bill Pay</span><i data-lucide="chevron-down" class="nav-chevron"></i></a>
+      <a class="nav-item" style="color:var(--fg-brand-dark)" href="#">
+        <i data-lucide="book-open" class="nav-icon" style="color:var(--fg-brand)"></i>
+        <span class="nav-label">Accounting</span>
+        <i data-lucide="chevron-up" class="nav-chevron" style="color:var(--fg-brand)"></i>
+      </a>
+      <div class="nav-sub">
+        <a class="nav-item" href="accounting.html">Dashboard</a>
+        <a class="nav-item" href="mapping-rules.html">Mapping Rules</a>
+        <a class="nav-item active" href="accounting-settings.html">Settings</a>
+      </div>
+      <div class="nav-section-label">Administration</div>
+      <a class="nav-item" href="#"><i data-lucide="user-cog" class="nav-icon"></i><span class="nav-label">Users</span><i data-lucide="chevron-down" class="nav-chevron"></i></a>
+      <a class="nav-item" href="#"><i data-lucide="plug" class="nav-icon"></i><span class="nav-label">Integrations</span></a>
+      <a class="nav-item" href="#"><i data-lucide="gift" class="nav-icon"></i><span class="nav-label">Partner Perks</span></a>
+    </div>
+    <div class="sidebar-bottom">
+      <button class="nav-item" style="color:var(--fg-light)"><i data-lucide="help-circle" class="nav-icon"></i><span class="nav-label" style="font-size:13px">Help &amp; support</span></button>
+    </div>
+  </nav>
+
+  <!-- ══ MAIN ══ -->
+  <div class="main">
+    <div class="topbar">
+      <button class="topbar-earn"><i data-lucide="gift" style="width:13px;height:13px"></i>Earn $500</button>
+      <button class="topbar-btn"><i data-lucide="help-circle" style="width:14px;height:14px"></i>Help Center</button>
+      <button class="topbar-icon-btn"><i data-lucide="bell" style="width:15px;height:15px"></i><span class="notif-dot"></span></button>
+      <button class="user-btn">
+        <div class="user-avatar">DR</div>
+        <div><div class="user-name">Daniela Rivas</div><div class="user-role">Admin</div></div>
+        <i data-lucide="chevron-down" style="width:12px;height:12px;color:var(--fg-light)"></i>
+      </button>
+    </div>
+
+    <div class="page" style="max-width:780px">
+      <div class="page-header" style="margin-bottom:18px">
+        <h1 class="page-title">Settings</h1>
+      </div>
+
+      <!-- TABS -->
+      <div class="tabs">
+        <button class="tab active" onclick="switchTab('general',this)">General</button>
+        <button class="tab" onclick="switchTab('recurring',this)">Recurring Syncs</button>
+        <button class="tab" onclick="switchTab('memo',this)">Memo &amp; Date Syncs</button>
+      </div>
+
+      <!-- GENERAL TAB -->
+      <div class="tab-panel active" id="tab-general">
+
+        <!-- Rho Close -->
+        <div class="setting-card">
+          <div class="setting-row">
+            <div class="setting-icon-row">
+              <div class="setting-icon brand"><i data-lucide="wand-2" style="width:15px;height:15px"></i></div>
+              <div>
+                <div class="setting-label-text">Rho Close</div>
+                <div class="setting-desc">Rho learns how your business codes and delivers suggestions, upon request, to code your transactions</div>
+                <a href="#" class="learn-more">Learn more <i data-lucide="arrow-up-right" style="width:11px;height:11px"></i></a>
+              </div>
+            </div>
+            <div class="setting-right">
+              <label class="toggle"><input type="checkbox" checked id="toggle-rho-close"><span class="toggle-slider"></span></label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Auto-Create Vendors -->
+        <div class="setting-card">
+          <div class="setting-row">
+            <div class="setting-icon-row">
+              <div class="setting-icon warn"><i data-lucide="zap" style="width:15px;height:15px"></i></div>
+              <div>
+                <div class="setting-label-text">Auto-Create Vendors from Merchants</div>
+                <div class="setting-desc">Rho automatically creates vendors in your accounting software once a merchant appears in your transactions.</div>
+                <div class="inline-group">
+                  Create a vendor after merchant appears on
+                  <input type="number" class="inline-input" value="3" min="1" id="vendor-threshold">
+                  transactions
+                </div>
+              </div>
+            </div>
+            <div class="setting-right">
+              <label class="toggle"><input type="checkbox" checked id="toggle-auto-vendor"><span class="toggle-slider"></span></label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Default Reimbursement Vendor -->
+        <div class="setting-card">
+          <div class="setting-row">
+            <div class="setting-icon-row">
+              <div class="setting-icon"><i data-lucide="rotate-ccw" style="width:15px;height:15px"></i></div>
+              <div>
+                <div class="setting-label-text">Rho default reimbursement vendor</div>
+                <div class="setting-desc">Rho will create "Rho Default Reimbursement Vendor" in QuickBooks and all reimbursements will be automatically assigned to it.</div>
+              </div>
+            </div>
+            <div class="setting-right">
+              <label class="toggle"><input type="checkbox" id="toggle-reimb"><span class="toggle-slider"></span></label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Customer Sync — VARIANT A: opt-in toggle (current) -->
+        <div id="cust-sync-a" class="setting-card">
+          <div class="setting-row">
+            <div class="setting-icon-row">
+              <div class="setting-icon info"><i data-lucide="users" style="width:15px;height:15px"></i></div>
+              <div>
+                <div class="setting-label-text">Sync customers to QuickBooks</div>
+                <div class="setting-desc">Keep your Rho and QuickBooks customer lists in sync. When turned on, any customer you add or update in Rho is automatically reflected in QuickBooks — so your invoice payments show up with the right customer data, not as unmatched deposits.</div>
+                <a href="#" class="learn-more">Learn more <i data-lucide="arrow-up-right" style="width:11px;height:11px"></i></a>
+              </div>
+            </div>
+            <div class="setting-right">
+              <label class="toggle"><input type="checkbox" id="toggle-cust-sync"><span class="toggle-slider"></span></label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Customer Sync — VARIANT B: auto-enabled (alternative) -->
+        <div id="cust-sync-b" class="setting-card" style="display:none">
+          <div class="setting-row">
+            <div class="setting-icon-row">
+              <div class="setting-icon info"><i data-lucide="users" style="width:15px;height:15px"></i></div>
+              <div>
+                <div class="setting-label-text">Invoice sync</div>
+                <div class="setting-desc" style="margin-bottom:8px">Customer and invoice data syncs to QuickBooks automatically while Invoicing is active — no setup needed. Your customers and invoices stay in sync so payments land correctly in your books.</div>
+                <div style="display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--fg-positive);margin-bottom:6px">
+                  <i data-lucide="check-circle" style="width:13px;height:13px"></i>
+                  Active — Invoicing is enabled on your account
+                </div>
+                <a href="invoicing.html" class="learn-more">Manage invoicing settings <i data-lucide="arrow-up-right" style="width:11px;height:11px"></i></a>
+              </div>
+            </div>
+            <div class="setting-right">
+              <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
+                <label class="toggle" title="Managed automatically while Invoicing is active">
+                  <input type="checkbox" checked disabled>
+                  <span class="toggle-slider"></span>
+                </label>
+                <span style="font-size:11px;color:var(--fg-subdued);text-align:right;max-width:80px;line-height:1.3">Managed by Invoicing</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Default Vendor -->
+        <div class="setting-card">
+          <div class="setting-row" style="flex-direction:column;gap:12px">
+            <div class="setting-icon-row">
+              <div class="setting-icon"><i data-lucide="book-open" style="width:15px;height:15px"></i></div>
+              <div>
+                <div class="setting-label-text">Default Vendor</div>
+                <div class="setting-desc">Choose how Rho should sync transactions that do not have a vendor assigned.</div>
+              </div>
+            </div>
+            <div>
+              <div style="font-size:12.5px;color:var(--fg-light);margin-bottom:6px">Select QuickBooks Vendor</div>
+              <div class="vendor-select">
+                <i data-lucide="search" style="width:13px;height:13px;color:var(--fg-subdued);flex-shrink:0"></i>
+                <input type="text" placeholder="Select a vendor">
+                <i data-lucide="chevron-down" style="width:13px;height:13px;color:var(--fg-subdued)"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RECURRING SYNCS TAB -->
+      <div class="tab-panel" id="tab-recurring">
+        <div class="sync-option-card">
+          <div>
+            <div class="sync-option-title">Automatic sync frequency</div>
+            <div class="sync-option-desc">Rho will automatically sync your transactions to QuickBooks on a schedule. You can still sync manually at any time.</div>
+          </div>
+          <div class="sync-freq-select">
+            <i data-lucide="calendar" style="width:13px;height:13px;color:var(--fg-light)"></i>
+            <select>
+              <option value="manual" selected>Manual only</option>
+              <option value="daily">Daily</option>
+              <option value="weekly">Weekly</option>
+              <option value="monthly">Monthly</option>
+            </select>
+            <i data-lucide="chevron-down" style="width:12px;height:12px;color:var(--fg-subdued)"></i>
+          </div>
+        </div>
+        <div class="sync-option-card">
+          <div>
+            <div class="sync-option-title">Auto-sync on transaction settlement</div>
+            <div class="sync-option-desc">Automatically push transactions to QuickBooks when they settle, without waiting for a scheduled sync.</div>
+          </div>
+          <label class="toggle"><input type="checkbox"><span class="toggle-slider"></span></label>
+        </div>
+        <div class="sync-option-card">
+          <div>
+            <div class="sync-option-title">Sync invoice payments immediately on match</div>
+            <div class="sync-option-desc">When an invoice payment is matched to an invoice in Rho, push the payment to QuickBooks immediately rather than waiting for the next sync cycle.</div>
+          </div>
+          <label class="toggle"><input type="checkbox" checked><span class="toggle-slider"></span></label>
+        </div>
+      </div>
+
+      <!-- MEMO & DATE SYNCS TAB -->
+      <div class="tab-panel" id="tab-memo">
+        <div class="setting-card">
+          <div class="setting-row">
+            <div class="setting-icon-row">
+              <div class="setting-icon"><i data-lucide="message-square" style="width:15px;height:15px"></i></div>
+              <div>
+                <div class="setting-label-text">Sync memo to QuickBooks</div>
+                <div class="setting-desc">Include the memo field from Rho transactions when pushing to QuickBooks. Memo appears in the transaction notes field.</div>
+              </div>
+            </div>
+            <label class="toggle"><input type="checkbox" checked><span class="toggle-slider"></span></label>
+          </div>
+        </div>
+        <div class="setting-card">
+          <div class="setting-row">
+            <div class="setting-icon-row">
+              <div class="setting-icon"><i data-lucide="calendar" style="width:15px;height:15px"></i></div>
+              <div>
+                <div class="setting-label-text">Use settlement date</div>
+                <div class="setting-desc">Use the settlement date (when funds cleared) as the transaction date in QuickBooks. When off, the transaction creation date is used instead.</div>
+              </div>
+            </div>
+            <label class="toggle"><input type="checkbox" checked><span class="toggle-slider"></span></label>
+          </div>
+          <div class="setting-row">
+            <div class="setting-icon-row">
+              <div class="setting-icon"><i data-lucide="calendar-days" style="width:15px;height:15px"></i></div>
+              <div>
+                <div class="setting-label-text">Invoice date in QuickBooks</div>
+                <div class="setting-desc">Controls which date is used as the invoice date when syncing invoice objects to QuickBooks — the invoice send date or the invoice creation date in Rho.</div>
+              </div>
+            </div>
+            <div class="sync-freq-select" style="flex-shrink:0">
+              <select>
+                <option selected>Send date</option>
+                <option>Creation date</option>
+              </select>
+              <i data-lucide="chevron-down" style="width:12px;height:12px;color:var(--fg-subdued)"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /page -->
+  </div><!-- /main -->
+</div><!-- /layout -->
+
+<script>
+lucide.createIcons();
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-'+id).classList.add('active');
+}
+function setVariant(v) {
+  const isA = v === 'a';
+  document.getElementById('cust-sync-a').style.display = isA ? '' : 'none';
+  document.getElementById('cust-sync-b').style.display = isA ? 'none' : '';
+  document.getElementById('opt-a').style.background = isA ? 'var(--fg-brand)' : 'transparent';
+  document.getElementById('opt-a').style.color = isA ? '#fff' : 'rgba(255,255,255,0.55)';
+  document.getElementById('opt-a').style.fontWeight = isA ? '600' : '500';
+  document.getElementById('opt-b').style.background = isA ? 'transparent' : 'var(--fg-brand)';
+  document.getElementById('opt-b').style.color = isA ? 'rgba(255,255,255,0.55)' : '#fff';
+  document.getElementById('opt-b').style.fontWeight = isA ? '500' : '600';
+}
+</script>
+
+<!-- ── Prototype switcher ── -->
+<div style="
+  position:fixed; bottom:20px; left:50%; transform:translateX(-50%);
+  background:var(--fg-strong); border-radius:var(--r-pill);
+  display:flex; align-items:center;
+  box-shadow:var(--shadow-lg); z-index:999; overflow:hidden;
+  font-family:var(--font-body);
+">
+  <div style="padding:8px 14px;font-size:11px;font-weight:600;color:rgba(255,255,255,0.4);letter-spacing:0.05em;border-right:1px solid rgba(255,255,255,0.12);white-space:nowrap">
+    PROTOTYPE
+  </div>
+  <button id="opt-a" onclick="setVariant('a')" style="padding:8px 16px;font-size:12.5px;font-weight:600;border:none;cursor:pointer;font-family:var(--font-body);background:var(--fg-brand);color:#fff;transition:all 0.15s;white-space:nowrap">
+    Current — opt-in toggle
+  </button>
+  <button id="opt-b" onclick="setVariant('b')" style="padding:8px 16px;font-size:12.5px;font-weight:500;border:none;cursor:pointer;font-family:var(--font-body);background:transparent;color:rgba(255,255,255,0.5);transition:all 0.15s;white-space:nowrap">
+    Alternative — auto-enabled
+  </button>
+</div>
+<button id="proto-fix-btn" onclick="protoFixPreview()">⊞ Fix preview</button><script>function protoFixPreview(){var b=document.getElementById("proto-fix-btn");try{window.resizeTo(1440,900);}catch(e){}document.documentElement.style.minWidth="1440px";b.classList.add("fixed");b.textContent="✓ Fixed";setTimeout(function(){b.classList.remove("fixed");b.textContent="Fix preview";document.documentElement.style.minWidth="";},2000);}</script></body>
+</html>

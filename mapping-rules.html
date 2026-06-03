@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rho: Accounting — Mapping Rules</title>
+<link rel="stylesheet" href="rho-shared.css">
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+<style>
+/* ─── Tabs ─── */
+.page-tabs {
+  display: flex; border-bottom: 1px solid var(--bg-border); margin-bottom: 20px;
+}
+.page-tab {
+  padding: 9px 16px 10px; font-size: 13px; font-weight: 500; color: var(--fg-light);
+  cursor: pointer; border: none; background: none; font-family: var(--font-body);
+  border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap;
+}
+.page-tab:hover { color: var(--fg-standard); }
+.page-tab.active { color: var(--fg-strong); border-bottom-color: var(--fg-strong); font-weight: 600; }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* ─── Info cards (matches existing product pattern) ─── */
+.info-card {
+  background: var(--bg-white); border: 1px solid var(--bg-border);
+  border-radius: var(--r-lg); padding: 0 16px; margin-bottom: 10px;
+}
+.info-card-title {
+  font-size: 13px; font-weight: 600; color: var(--fg-strong);
+  padding: 12px 0 8px; display: flex; align-items: center; gap: 7px;
+}
+.info-card-sub {
+  font-size: 12.5px; color: var(--fg-light); line-height: 1.5;
+  margin-bottom: 10px;
+}
+
+/* ─── Ledger rows ─── */
+.ledger-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 0; border-top: 1px solid var(--bg-border-soft);
+}
+.ledger-label {
+  font-size: 13px; font-weight: 500; color: var(--fg-standard);
+  width: 180px; flex-shrink: 0;
+}
+.ledger-label.new { color: var(--fg-brand-dark); }
+.ledger-account { font-size: 13px; color: var(--fg-standard); flex: 1; }
+.ledger-account.empty { color: var(--fg-subdued); font-style: italic; }
+.ledger-badge-auto {
+  font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: var(--r-pill);
+  background: var(--bg-brand-light); color: var(--fg-positive); white-space: nowrap;
+}
+
+/* ─── Rule rows ─── */
+.rule-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 16px; background: var(--bg-white);
+  border: 1px solid var(--bg-border); border-radius: var(--r-lg);
+  margin-bottom: 6px;
+}
+.rule-row.ar-rule {
+  border-color: color-mix(in srgb, var(--fg-brand) 35%, transparent);
+  background: var(--bg-brand-xlight);
+}
+.rule-type {
+  font-size: 13px; font-weight: 600; color: var(--fg-strong);
+  display: flex; align-items: center; gap: 6px;
+}
+.rule-type.new { color: var(--fg-brand-dark); }
+.rule-desc { font-size: 12px; color: var(--fg-light); margin-top: 2px; line-height: 1.45; }
+.rule-arrow { color: var(--fg-subdued); font-size: 14px; flex-shrink: 0; }
+.rule-target { font-size: 13px; color: var(--fg-standard); flex-shrink: 0; min-width: 90px; }
+.rule-count { font-size: 12.5px; color: var(--fg-light); white-space: nowrap; }
+.rule-action { margin-left: auto; display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+.rule-new {
+  font-size: 10.5px; font-weight: 600; padding: 1px 7px; border-radius: var(--r-pill);
+  background: var(--bg-brand-light); color: var(--fg-brand-dark); white-space: nowrap;
+}
+
+/* ─── AR rule status chips ─── */
+.ar-status-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+.ar-chip {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px;
+  border-radius: var(--r-pill); font-size: 11.5px; font-weight: 500;
+}
+.ar-chip.ok  { background: var(--bg-brand-light); color: var(--fg-positive); }
+.ar-chip.warn { background: var(--bg-warn-light); color: var(--fg-warning); }
+</style>
+</head>
+<body>
+<div class="layout">
+
+  <!-- ══ SIDEBAR ══ -->
+  <nav class="sidebar">
+    <div class="sidebar-top">
+      <a class="logo" href="#">Rho</a>
+      <button class="sidebar-collapse"><i data-lucide="panel-left-close" style="width:15px;height:15px"></i></button>
+    </div>
+    <button class="org-switcher">
+      <div class="org-avatar">AQ</div>
+      <span class="org-name">AP QBO</span>
+      <i data-lucide="chevron-down" style="width:13px;height:13px;color:var(--fg-light)"></i>
+    </button>
+    <div class="nav">
+      <a class="nav-item" href="index.html"><i data-lucide="home" class="nav-icon"></i><span class="nav-label">Home</span></a>
+      <a class="nav-item" href="#"><i data-lucide="landmark" class="nav-icon"></i><span class="nav-label">Banking</span><i data-lucide="chevron-down" class="nav-chevron"></i></a>
+      <a class="nav-item" href="#"><i data-lucide="credit-card" class="nav-icon"></i><span class="nav-label">Cards</span><i data-lucide="chevron-down" class="nav-chevron"></i></a>
+      <a class="nav-item" href="#"><i data-lucide="users" class="nav-icon"></i><span class="nav-label">Vendors</span></a>
+      <a class="nav-item" href="#"><i data-lucide="bar-chart-2" class="nav-icon"></i><span class="nav-label">Reporting</span><i data-lucide="chevron-down" class="nav-chevron"></i></a>
+      <div class="nav-section-label">Workflows</div>
+      <a class="nav-item" href="invoicing.html"><i data-lucide="file-text" class="nav-icon"></i><span class="nav-label">Invoicing</span><span class="nav-badge">New</span><i data-lucide="chevron-down" class="nav-chevron"></i></a>
+      <a class="nav-item" href="#"><i data-lucide="receipt" class="nav-icon"></i><span class="nav-label">Expenses</span><i data-lucide="chevron-down" class="nav-chevron"></i></a>
+      <a class="nav-item" href="#"><i data-lucide="rotate-ccw" class="nav-icon"></i><span class="nav-label">Reimbursements</span><i data-lucide="chevron-down" class="nav-chevron"></i></a>
+      <a class="nav-item" href="#"><i data-lucide="send" class="nav-icon"></i><span class="nav-label">Bill Pay</span><i data-lucide="chevron-down" class="nav-chevron"></i></a>
+      <a class="nav-item" style="color:var(--fg-brand-dark)" href="#">
+        <i data-lucide="book-open" class="nav-icon" style="color:var(--fg-brand)"></i>
+        <span class="nav-label">Accounting</span>
+        <i data-lucide="chevron-up" class="nav-chevron" style="color:var(--fg-brand)"></i>
+      </a>
+      <div class="nav-sub">
+        <a class="nav-item" href="accounting.html">Dashboard</a>
+        <a class="nav-item active" href="mapping-rules.html">Mapping Rules</a>
+        <a class="nav-item" href="accounting-settings.html">Settings</a>
+      </div>
+      <div class="nav-section-label">Administration</div>
+      <a class="nav-item" href="#"><i data-lucide="user-cog" class="nav-icon"></i><span class="nav-label">Users</span><i data-lucide="chevron-down" class="nav-chevron"></i></a>
+      <a class="nav-item" href="#"><i data-lucide="plug" class="nav-icon"></i><span class="nav-label">Integrations</span></a>
+      <a class="nav-item" href="#"><i data-lucide="gift" class="nav-icon"></i><span class="nav-label">Partner Perks</span></a>
+    </div>
+    <div class="sidebar-bottom">
+      <button class="nav-item" style="color:var(--fg-light)"><i data-lucide="help-circle" class="nav-icon"></i><span class="nav-label" style="font-size:13px">Help &amp; support</span></button>
+    </div>
+  </nav>
+
+  <!-- ══ MAIN ══ -->
+  <div class="main">
+    <div class="topbar">
+      <button class="topbar-earn"><i data-lucide="gift" style="width:13px;height:13px"></i>Earn $500</button>
+      <button class="topbar-btn"><i data-lucide="help-circle" style="width:14px;height:14px"></i>Help Center</button>
+      <button class="topbar-icon-btn"><i data-lucide="bell" style="width:15px;height:15px"></i><span class="notif-dot"></span></button>
+      <button class="user-btn">
+        <div class="user-avatar">DR</div>
+        <div><div class="user-name">Daniela Rivas</div><div class="user-role">Admin</div></div>
+        <i data-lucide="chevron-down" style="width:12px;height:12px;color:var(--fg-light)"></i>
+      </button>
+    </div>
+
+    <div class="page">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Mapping Rules</h1>
+          <div class="page-subtitle">
+            <span class="status-dot"></span>
+            <span>QuickBooks:</span>
+            <span class="status-connected">Connected</span>
+            <span style="color:var(--fg-subdued)">·</span>
+            <span>Last synced on: Jun 01, 2026</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="page-tabs">
+        <button class="page-tab active" onclick="switchTab('ledgers',this)">Ledgers</button>
+        <button class="page-tab" onclick="switchTab('rules',this)">Rules</button>
+        <button class="page-tab" onclick="switchTab('advanced',this)" style="color:var(--fg-subdued)">Advanced Rules</button>
+      </div>
+
+      <!-- ══ LEDGERS TAB ══ -->
+      <div class="tab-panel active" id="tab-ledgers">
+        <div style="font-size:13px;color:var(--fg-light);margin-bottom:16px">Set default mappings for QuickBooks ledgers. Transaction-level rules take precedence. <a href="#" class="link">Learn more</a></div>
+
+        <!-- Default -->
+        <div class="info-card">
+          <div class="info-card-title">Default ledger mapping <span style="font-size:11px;font-weight:500;color:var(--fg-light)">Required</span></div>
+          <div class="ledger-row"><span class="ledger-label">For expenses</span><span class="ledger-account">RHOEXP – Rho Uncategorized Expense</span><button class="btn" style="margin-left:auto"><i data-lucide="pencil" style="width:12px;height:12px"></i>Edit</button></div>
+          <div class="ledger-row"><span class="ledger-label">For income</span><span class="ledger-account">RHOINC – Rho Uncategorized Income</span><button class="btn" style="margin-left:auto"><i data-lucide="pencil" style="width:12px;height:12px"></i>Edit</button></div>
+        </div>
+
+        <!-- Checking -->
+        <div class="info-card">
+          <div class="info-card-title">Checking ledger mappings</div>
+          <div class="ledger-row"><span class="ledger-label">Rho Checking 8576</span><span class="ledger-account">Cash (Checking)</span><button class="btn" style="margin-left:auto"><i data-lucide="pencil" style="width:12px;height:12px"></i>Edit</button></div>
+          <div class="ledger-row"><span class="ledger-label">Rho Checking 6951</span><span class="ledger-account">Operating Account</span><button class="btn" style="margin-left:auto"><i data-lucide="pencil" style="width:12px;height:12px"></i>Edit</button></div>
+          <div class="ledger-row"><span class="ledger-label">Rho Checking Main</span><span class="ledger-account">Payroll</span><button class="btn" style="margin-left:auto"><i data-lucide="pencil" style="width:12px;height:12px"></i>Edit</button></div>
+        </div>
+
+        <!-- Credit Card -->
+        <div class="info-card">
+          <div class="info-card-title">Credit Card ledger</div>
+          <div class="ledger-row"><span class="ledger-label">Rho Credit Card</span><span class="ledger-account">RHOCC – Rho Card</span><button class="btn" style="margin-left:auto"><i data-lucide="pencil" style="width:12px;height:12px"></i>Edit</button></div>
+        </div>
+
+        <!-- Bill Pay -->
+        <div class="info-card">
+          <div class="info-card-title">Bill Pay ledger</div>
+          <div class="ledger-row"><span class="ledger-label">Rho Bill Pay</span><span class="ledger-account empty">Not configured</span><button class="btn" style="margin-left:auto">Configure</button></div>
+        </div>
+
+        <!-- Accounts Receivable — NEW -->
+        <div class="info-card">
+          <div class="info-card-title">
+            Accounts Receivable ledger
+            <span class="badge" style="background:var(--bg-brand-light);color:var(--fg-brand-dark);font-size:10.5px;padding:1px 7px">New</span>
+          </div>
+          <div class="info-card-sub">
+            Invoice payments land in your Rho checking account (mapped above). Rho pushes Invoice and Payment objects to QuickBooks — your checking ledger mapping handles the cash side, and QuickBooks applies your configured AR account to close the balance. No additional mapping needed here.
+          </div>
+          <div class="ledger-row">
+            <span class="ledger-label new">Invoicing (AR)</span>
+            <span class="ledger-account">Accounts Receivable (A/R)</span>
+            <span class="ledger-badge-auto">Auto-configured</span>
+          </div>
+          <div style="padding:10px 0 4px;font-size:12.5px;color:var(--fg-brand-dark);display:flex;align-items:center;gap:6px">
+            <i data-lucide="check-circle" style="width:13px;height:13px;flex-shrink:0"></i>
+            Invoices and payments sync <strong>Rho → QuickBooks</strong>. QB applies your AR account automatically when the invoice is created.
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ RULES TAB ══ -->
+      <div class="tab-panel" id="tab-rules">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+          <div style="font-size:13px;color:var(--fg-light)">Define how Rho attributes map to QuickBooks attributes. Rules execute in the order listed.</div>
+          <button class="btn btn-primary"><i data-lucide="plus" style="width:12px;height:12px"></i>Create rule</button>
+        </div>
+
+        <!-- AR Customers — auto, new -->
+        <div class="rule-row ar-rule" style="margin-bottom:10px">
+          <div id="ar-rule-icon" style="width:32px;height:32px;border-radius:var(--r-md);background:var(--bg-purple-light);color:var(--fg-purple);display:flex;align-items:center;justify-content:center;flex-shrink:0"></div>
+          <div style="flex:1;min-width:0">
+            <div class="rule-type new">
+              AR Customers
+              <span class="rule-new">New · Auto</span>
+            </div>
+            <div class="rule-desc">Rho customers are automatically created or matched in QuickBooks when created or updated in Rho. If no match exists, a new QB customer is created. Name collisions are resolved silently.</div>
+            <div class="ar-status-row">
+              <span class="ar-chip ok"><i data-lucide="check" style="width:10px;height:10px"></i>5 synced</span>
+              <span class="ar-chip warn"><i data-lucide="clock" style="width:10px;height:10px"></i>5 not synced</span>
+              <a href="invoicing-customers.html" class="link" style="font-size:12px">View customers →</a>
+            </div>
+          </div>
+          <span class="rule-arrow">→</span>
+          <span class="rule-target">QB Customer</span>
+          <div class="rule-action">
+            <span class="badge badge-synced" style="font-size:11px">Enabled</span>
+          </div>
+        </div>
+
+        <!-- Standard rules -->
+        <div class="rule-row">
+          <div style="flex:1"><div class="rule-type">Labels</div><div class="rule-desc">Maps Rho labels → QB Class / Customer / Vendor</div></div>
+          <span class="rule-arrow">→</span>
+          <span class="rule-target">QB Class</span>
+          <div class="rule-action"><span class="rule-count">5 rules</span><button class="btn"><i data-lucide="pencil" style="width:12px;height:12px"></i>Edit</button></div>
+        </div>
+        <div class="rule-row">
+          <div style="flex:1"><div class="rule-type">Vendors</div><div class="rule-desc">Maps Rho vendors → QuickBooks Vendors</div></div>
+          <span class="rule-arrow">→</span>
+          <span class="rule-target">QB Vendor</span>
+          <div class="rule-action"><span class="rule-count">5 rules</span><button class="btn"><i data-lucide="pencil" style="width:12px;height:12px"></i>Edit</button></div>
+        </div>
+        <div class="rule-row">
+          <div style="flex:1"><div class="rule-type">Merchants</div><div class="rule-desc">Maps card merchants → QuickBooks Vendors</div></div>
+          <span class="rule-arrow">→</span>
+          <span class="rule-target">QB Vendor</span>
+          <div class="rule-action"><span class="rule-count">5 rules</span><button class="btn"><i data-lucide="pencil" style="width:12px;height:12px"></i>Edit</button></div>
+        </div>
+        <div class="rule-row">
+          <div style="flex:1"><div class="rule-type">Cards</div><div class="rule-desc">Maps Rho cards → QuickBooks Class</div></div>
+          <span class="rule-arrow">→</span>
+          <span class="rule-target">QB Class</span>
+          <div class="rule-action"><span class="rule-count">5 rules</span><button class="btn"><i data-lucide="pencil" style="width:12px;height:12px"></i>Edit</button></div>
+        </div>
+        <div class="rule-row">
+          <div style="flex:1"><div class="rule-type">Departments</div><div class="rule-desc">Maps Rho departments → QuickBooks Class</div></div>
+          <span class="rule-arrow">→</span>
+          <span class="rule-target">QB Class</span>
+          <div class="rule-action"><span class="rule-count">4 rules</span><button class="btn"><i data-lucide="pencil" style="width:12px;height:12px"></i>Edit</button></div>
+        </div>
+      </div>
+
+      <!-- ══ ADVANCED TAB ══ -->
+      <div class="tab-panel" id="tab-advanced">
+        <div style="padding:48px;text-align:center">
+          <i data-lucide="settings-2" style="width:28px;height:28px;color:var(--fg-subdued);margin-bottom:10px"></i>
+          <div style="font-size:14px;font-weight:500;color:var(--fg-standard);margin-bottom:6px">Advanced Rules</div>
+          <div style="font-size:13px;color:var(--fg-light)">Coming soon — custom field-level mapping and conditional rules.</div>
+        </div>
+      </div>
+
+    </div><!-- /page -->
+  </div><!-- /main -->
+</div><!-- /layout -->
+
+<script>
+lucide.createIcons();
+
+const INV_ICON=(sz=15)=>`<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20.016 2C18.9026 2 18 4.68629 18 8H20.016C20.9876 8 21.4734 8 21.7741 7.66455C22.0749 7.32909 22.0225 6.88733 21.9178 6.00381C21.6414 3.67143 20.8943 2 20.016 2Z"/><path d="M18 8.05426V18.6458C18 20.1575 18 20.9133 17.538 21.2108C16.7831 21.6971 15.6161 20.6774 15.0291 20.3073C14.5441 20.0014 14.3017 19.8485 14.0325 19.8397C13.7417 19.8301 13.4949 19.9768 12.9709 20.3073L11.06 21.5124C10.5445 21.8374 10.2868 22 10 22C9.71321 22 9.45546 21.8374 8.94 21.5124L7.02913 20.3073C6.54415 20.0014 6.30166 19.8485 6.03253 19.8397C5.74172 19.8301 5.49493 19.9768 4.97087 20.3073C4.38395 20.6774 3.21687 21.6971 2.46195 21.2108C2 20.9133 2 20.1575 2 18.6458V8.05426C2 5.20025 2 3.77325 2.87868 2.88663C3.75736 2 5.17157 2 8 2H20"/><path d="M6 6H14"/><path d="M8 10H6"/><path d="M12.5 10.875C11.6716 10.875 11 11.4626 11 12.1875C11 12.9124 11.6716 13.5 12.5 13.5C13.3284 13.5 14 14.0876 14 14.8125C14 15.5374 13.3284 16.125 12.5 16.125M12.5 10.875C13.1531 10.875 13.7087 11.2402 13.9146 11.75M12.5 10.875V10M12.5 16.125C11.8469 16.125 11.2913 15.7598 11.0854 15.25M12.5 16.125V17"/></svg>`;
+
+document.getElementById('ar-rule-icon').innerHTML = INV_ICON(15);
+
+function switchTab(name, btn){
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.page-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  btn.classList.add('active');
+}
+</script>
+<button id="proto-fix-btn" onclick="protoFixPreview()">⊞ Fix preview</button><script>function protoFixPreview(){var b=document.getElementById("proto-fix-btn");try{window.resizeTo(1440,900);}catch(e){}document.documentElement.style.minWidth="1440px";b.classList.add("fixed");b.textContent="✓ Fixed";setTimeout(function(){b.classList.remove("fixed");b.textContent="Fix preview";document.documentElement.style.minWidth="";},2000);}</script></body>
+</html>

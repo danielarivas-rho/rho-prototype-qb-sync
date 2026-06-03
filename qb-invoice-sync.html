@@ -1,0 +1,1153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rho — QBO Invoice Sync · E2E Prototype</title>
+<link rel="stylesheet" href="rho-shared.css">
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+<style>
+/* ─── Screen switching ─── */
+.screen { display: none; }
+.screen.active { display: block; }
+
+
+/* ─── Shared stat cards (invoicing style) ─── */
+.stat-cards { display: flex; gap: 10px; margin-bottom: 14px; }
+.stat-card {
+  flex: 1; background: var(--bg-white);
+  border: 1px solid var(--bg-border); border-radius: var(--r-lg);
+  padding: 14px 16px; cursor: pointer; transition: box-shadow 0.12s;
+  display: flex; flex-direction: column; gap: 4px;
+}
+.stat-card:hover { box-shadow: var(--shadow-sm); }
+.stat-card.active { background: var(--bg-subtle); }
+/* Invoicing stat card */
+.sc-icon-row { display: flex; align-items: center; justify-content: space-between; }
+.sc-icon { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 500; }
+.sc-icon.overdue  { color: var(--fg-negative); }
+.sc-icon.unpaid   { color: var(--fg-warning); }
+.sc-icon.paid     { color: var(--fg-positive); }
+.sc-icon.confirm  { color: var(--fg-brand-dark); }
+.sc-amt { font-size: 18px; font-weight: 700; color: var(--fg-strong); font-variant-numeric: tabular-nums; }
+.sc-sub { font-size: 11.5px; color: var(--fg-light); }
+/* Accounting stat card */
+.sc-header { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 500; color: var(--fg-light); margin-bottom: 6px; }
+.sc-count { font-size: 22px; font-weight: 600; color: var(--fg-strong); line-height: 1; font-variant-numeric: tabular-nums; }
+.stat-card.s-error .sc-count { color: var(--fg-negative); }
+
+/* ─── Invoice list: pill styles ─── */
+.pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: var(--r-pill); font-size: 11.5px; font-weight: 500; }
+.pill-overdue { background: var(--bg-error-light); color: var(--fg-negative); }
+.pill-unpaid  { background: var(--bg-warn-light);  color: var(--fg-warning); }
+.pill-paid    { background: var(--bg-brand-light); color: var(--fg-positive); }
+.pill-draft   { background: var(--bg-subtle);      color: var(--fg-light); }
+.pill-confirm { background: var(--bg-info-light);  color: var(--fg-info); }
+
+/* ─── Invoice table row parts ─── */
+.cell-two { display: flex; flex-direction: column; line-height: 1.3; }
+.cell-main { font-weight: 500; color: var(--fg-strong); font-size: 13px; }
+.cell-sub  { font-size: 11.5px; color: var(--fg-light); }
+.cell-sub.warn { color: var(--fg-negative); }
+.row-actions { display: flex; align-items: center; gap: 2px; }
+.act-btn {
+  width: 28px; height: 28px; border-radius: var(--r-md);
+  border: none; cursor: pointer; background: none;
+  display: flex; align-items: center; justify-content: center; color: var(--fg-light);
+}
+.act-btn:hover { background: var(--bg-subtle); color: var(--fg-standard); }
+.cadence-cell { display: flex; flex-direction: column; line-height: 1.3; }
+.cadence-label { font-size: 12.5px; color: var(--fg-standard); }
+.cadence-sub { font-size: 11.5px; color: var(--fg-light); }
+
+/* ─── Accounting table row parts ─── */
+.cell-type { display: flex; align-items: center; gap: 7px; }
+.type-icon {
+  width: 26px; height: 26px; border-radius: var(--r-md);
+  background: var(--bg-subtle); display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; color: var(--fg-light);
+}
+.type-text { display: flex; flex-direction: column; line-height: 1.25; }
+.type-label { font-weight: 500; color: var(--fg-strong); font-size: 13px; }
+.type-sub   { font-size: 11px; color: var(--fg-light); }
+.cell-amount { font-weight: 500; font-variant-numeric: tabular-nums; }
+.cell-amount.inflow { color: var(--fg-positive); }
+.badge-update { background: var(--bg-warn-light); color: var(--fg-warning); }
+.row-action {
+  width: 28px; height: 28px; border-radius: var(--r-md); border: none; cursor: pointer;
+  background: none; display: flex; align-items: center; justify-content: center; color: var(--fg-light);
+}
+.row-action:hover { background: var(--bg-subtle); color: var(--fg-standard); }
+
+/* ─── Tooltip ─── */
+.tooltip-wrap { position: relative; display: inline-flex; }
+.tooltip-box {
+  position: absolute; bottom: calc(100% + 8px); right: 0;
+  background: var(--fg-strong); color: #fff;
+  font-size: 12px; font-weight: 400; line-height: 1.45;
+  padding: 8px 10px; border-radius: var(--r-md);
+  width: 248px; opacity: 0; pointer-events: none;
+  transition: opacity 0.15s; z-index: 200; box-shadow: var(--shadow-md);
+}
+.tooltip-box::after {
+  content: ''; position: absolute; top: 100%; right: 14px;
+  border: 5px solid transparent; border-top-color: var(--fg-strong);
+}
+.tooltip-wrap:hover .tooltip-box { opacity: 1; }
+
+/* ─── Transaction Drawer ─── */
+.drawer-overlay {
+  position: fixed; inset: 0; background: rgba(21,23,22,.28);
+  z-index: 100; opacity: 0; pointer-events: none; transition: opacity .18s;
+}
+.drawer-overlay.open { opacity: 1; pointer-events: all; }
+.drawer {
+  position: fixed; top: 0; right: 0; bottom: 0; width: 400px;
+  background: var(--bg-subtle); border-left: 1px solid var(--bg-border);
+  box-shadow: var(--shadow-lg); z-index: 101;
+  transform: translateX(100%);
+  transition: transform .22s cubic-bezier(.32,.72,0,1);
+  overflow-y: auto; overflow-x: hidden; scrollbar-width: thin;
+}
+.drawer.open { transform: translateX(0); }
+.drawer-top { background: var(--bg-white); padding: 20px 20px 16px; border-bottom: 1px solid var(--bg-border); flex-shrink: 0; }
+.drawer-top-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 4px; }
+.drawer-amount { font-family: var(--font-heading); font-size: 26px; font-weight: 700; color: var(--fg-strong); line-height: 1.1; }
+.drawer-amount.inflow { color: var(--fg-positive); }
+.drawer-memo { font-size: 13px; color: var(--fg-light); margin-top: 2px; }
+.drawer-close-btn {
+  width: 28px; height: 28px; border-radius: var(--r-md); border: none; cursor: pointer;
+  background: none; display: flex; align-items: center; justify-content: center;
+  color: var(--fg-light); flex-shrink: 0; margin-top: 2px;
+}
+.drawer-close-btn:hover { background: var(--bg-subtle); }
+.sync-card { background: var(--bg-white); border: 1px solid var(--bg-border); border-radius: var(--r-lg); margin: 12px; }
+.sync-card-inner { padding: 12px 14px; display: flex; align-items: center; gap: 10px; }
+.sync-card-status { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; }
+.sync-when { font-size: 12.5px; color: var(--fg-light); }
+.sync-now-btn { font-size: 12.5px; font-weight: 600; color: var(--fg-strong); border: none; background: none; cursor: pointer; white-space: nowrap; font-family: var(--font-body); }
+.sync-now-btn:hover { color: var(--fg-brand-dark); }
+.sync-card-sep { height: 1px; background: var(--bg-border); margin: 0 14px; }
+.skip-row { padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; }
+.skip-label { font-size: 13px; color: var(--fg-standard); display: flex; align-items: center; gap: 6px; }
+.upload-card { background: var(--bg-white); border: 1px solid var(--bg-border); border-radius: var(--r-lg); margin: 0 12px 12px; padding: 14px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.upload-btn { display: flex; align-items: center; gap: 6px; padding: 7px 16px; border-radius: var(--r-md); border: 1px solid var(--bg-border); background: var(--bg-white); font-size: 13px; font-weight: 500; font-family: var(--font-body); color: var(--fg-standard); cursor: pointer; }
+.upload-btn:hover { background: var(--bg-subtle); }
+.file-req { font-size: 11.5px; color: var(--fg-light); display: flex; align-items: center; gap: 4px; }
+.file-req-dot { width: 7px; height: 7px; background: var(--fg-strong); border-radius: 50%; display: inline-block; }
+.attach-chip { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--bg-border); border-radius: var(--r-md); margin: 0 12px 12px; background: var(--bg-white); cursor: pointer; font-size: 12.5px; color: var(--fg-standard); }
+.attach-chip:hover { background: var(--bg-subtle); }
+.error-banner { display: flex; gap: 9px; background: var(--bg-error-light); border: 1px solid #FCCBCF; border-radius: var(--r-lg); padding: 12px 14px; margin: 0 12px 12px; font-size: 12.5px; color: var(--fg-negative); line-height: 1.5; }
+.error-banner .icon { flex-shrink: 0; margin-top: 1px; }
+.drawer-section { background: var(--bg-white); border: 1px solid var(--bg-border); border-radius: var(--r-lg); margin: 0 12px 12px; }
+.section-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; cursor: pointer; }
+.section-header:hover { background: var(--bg-subtle); }
+.section-title { font-size: 14px; font-weight: 600; color: var(--fg-strong); display: flex; align-items: center; gap: 6px; }
+.section-body { padding: 0 14px 4px; }
+.section-body.collapsed { display: none; }
+.detail-row { display: flex; align-items: flex-start; padding: 8px 0; gap: 12px; border-bottom: 1px solid var(--bg-border-soft); }
+.detail-row:last-child { border-bottom: none; }
+.detail-label { font-size: 12.5px; color: var(--fg-light); width: 120px; flex-shrink: 0; padding-top: 1px; }
+.detail-value { font-size: 13px; color: var(--fg-strong); flex: 1; font-weight: 400; }
+.detail-value.editable { display: flex; align-items: center; gap: 4px; padding: 1px 6px; margin: -1px -6px; border: 1px solid transparent; border-radius: var(--r-sm); cursor: pointer; }
+.detail-value.editable:hover { border-color: var(--bg-border); background: var(--bg-subtle); }
+.detail-value.empty { color: var(--fg-subdued); }
+.attr-add { color: var(--fg-brand-dark); font-size: 13px; cursor: pointer; font-weight: 400; }
+.attr-add:hover { text-decoration: underline; }
+.bill-chip { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--bg-border); border-radius: var(--r-md); margin: 4px 0 8px; cursor: pointer; }
+.bill-chip:hover { background: var(--bg-subtle); }
+.bill-chip-icon { width: 28px; height: 28px; border-radius: var(--r-md); background: var(--bg-warn-light); color: var(--fg-warning); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.bill-chip-label { font-size: 13px; font-weight: 500; color: var(--fg-strong); }
+.bill-chip-sub { font-size: 11.5px; color: var(--fg-light); }
+
+/* ─── Invoice full-screen modal ─── */
+.inv-modal-overlay {
+  position: fixed; inset: 0; background: rgba(21,23,22,.5);
+  z-index: 200; display: none; align-items: stretch;
+}
+.inv-modal-overlay.open { display: flex; }
+.inv-modal {
+  background: var(--bg-white); width: 100%; display: flex; flex-direction: column;
+}
+.inv-modal-bar {
+  display: flex; align-items: center; gap: 8px;
+  padding: 12px 20px; border-bottom: 1px solid var(--bg-border); flex-shrink: 0;
+  background: var(--bg-white);
+}
+.inv-modal-back {
+  display: flex; align-items: center; gap: 5px; padding: 4px 8px;
+  border-radius: var(--r-md); border: none; background: none;
+  font-size: 13px; font-weight: 500; color: var(--fg-light); cursor: pointer; font-family: var(--font-body);
+}
+.inv-modal-back:hover { background: var(--bg-subtle); color: var(--fg-standard); }
+.inv-modal-num { font-size: 13px; font-weight: 600; color: var(--fg-strong); }
+.inv-modal-body { flex: 1; display: flex; overflow: hidden; }
+/* Left panel */
+.inv-details-panel { width: 360px; min-width: 360px; border-right: 1px solid var(--bg-border); display: flex; flex-direction: column; overflow: hidden; position: relative; }
+.inv-details-header { padding: 20px 20px 16px; }
+.inv-details-title { font-family: var(--font-heading); font-size: 28px; font-weight: 700; letter-spacing: -.5px; color: var(--fg-strong); line-height: 1; }
+/* Accordions */
+.inv-accordions { flex: 1; overflow-y: auto; scrollbar-width: thin; }
+.inv-accordion { border-bottom: 1px solid var(--bg-border); }
+.inv-acc-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; cursor: pointer; user-select: none; }
+.inv-acc-header:hover { background: var(--bg-subtle); }
+.inv-acc-title { font-size: 13px; font-weight: 600; color: var(--fg-strong); }
+.inv-acc-chev { width: 14px; height: 14px; color: var(--fg-light); flex-shrink: 0; transition: transform .15s; }
+.inv-acc-body { padding: 4px 20px 14px; }
+.inv-acc-body.collapsed { display: none; }
+/* Field rows in accordions */
+.inv-detail-row { display: flex; align-items: flex-start; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--bg-border-soft); }
+.inv-detail-row:last-child { border-bottom: none; }
+.inv-detail-label { font-size: 12.5px; color: var(--fg-light); width: 110px; flex-shrink: 0; padding-top: 2px; }
+.inv-detail-value { font-size: 13px; color: var(--fg-strong); flex: 1; text-align: right; }
+/* Customer panel (overlays left panel) */
+.cust-panel { position: absolute; inset: 0; background: var(--bg-white); z-index: 20; display: none; flex-direction: column; border-right: 1px solid var(--bg-border); }
+.cust-panel.open { display: flex; }
+.cust-panel-header { display: flex; align-items: center; gap: 8px; padding: 14px 20px; border-bottom: 1px solid var(--bg-border); flex-shrink: 0; }
+.cust-panel-back { display: flex; align-items: center; gap: 5px; font-size: 13px; color: var(--fg-light); cursor: pointer; border: none; background: none; font-family: var(--font-body); padding: 4px 6px; border-radius: var(--r-md); }
+.cust-panel-back:hover { background: var(--bg-subtle); color: var(--fg-standard); }
+.cust-panel-body { flex: 1; overflow-y: auto; scrollbar-width: thin; }
+.cust-panel-identity { display: flex; align-items: center; gap: 12px; padding: 18px 20px; border-bottom: 1px solid var(--bg-border); }
+.cust-panel-name { font-size: 14px; font-weight: 600; color: var(--fg-strong); }
+.cust-panel-field { display: flex; flex-direction: column; gap: 2px; padding: 10px 20px; border-bottom: 1px solid var(--bg-border-soft); }
+.cust-panel-label { font-size: 11.5px; color: var(--fg-light); font-weight: 500; }
+.cust-panel-value { font-size: 13px; color: var(--fg-standard); }
+/* QB section inside modal */
+.inv-qb-sync-rows { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+.inv-qb-sync-row { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--fg-standard); }
+.inv-qb-note { display: flex; align-items: flex-start; gap: 7px; padding: 9px 11px; border-radius: var(--r-md); font-size: 12.5px; line-height: 1.5; margin-top: 4px; }
+.inv-qb-note.info { background: var(--bg-muted); color: var(--fg-standard); }
+.inv-qb-note.ok   { background: var(--bg-brand-light); color: var(--fg-positive); }
+.inv-qb-note.warn { background: var(--bg-warn-light); color: var(--fg-warning); }
+/* Actions footer */
+.inv-actions-wrap { border-top: 1px solid var(--bg-border); flex-shrink: 0; }
+.inv-actions { display: flex; gap: 8px; padding: 14px 20px; }
+/* Right panel: preview */
+.inv-preview-panel { flex: 1; background: var(--bg-muted); overflow-y: auto; padding: 28px; display: flex; justify-content: center; }
+.inv-preview-doc { background: var(--bg-white); border-radius: var(--r-xl); box-shadow: var(--shadow-md); padding: 32px; width: 100%; max-width: 540px; }
+.inv-preview-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; }
+.inv-preview-logo { font-family: var(--font-heading); font-size: 22px; font-weight: 700; letter-spacing: -.5px; color: var(--fg-strong); }
+.inv-preview-num .num { font-family: var(--font-heading); font-size: 18px; font-weight: 700; color: var(--fg-strong); text-align: right; }
+.inv-preview-from-to { display: flex; justify-content: space-between; padding: 20px 0; border-top: 1px solid var(--bg-border); border-bottom: 1px solid var(--bg-border); margin-bottom: 20px; }
+.inv-preview-party-label { font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; color: var(--fg-light); margin-bottom: 4px; }
+.inv-preview-party-name { font-size: 14px; font-weight: 600; color: var(--fg-strong); }
+.inv-preview-party-detail { font-size: 12px; color: var(--fg-light); margin-top: 3px; line-height: 1.5; }
+.inv-preview-table { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
+.inv-preview-table th { font-size: 11px; font-weight: 600; color: var(--fg-light); text-transform: uppercase; letter-spacing: .05em; padding: 8px 0; border-bottom: 1px solid var(--bg-border); text-align: left; }
+.inv-preview-table th:last-child { text-align: right; }
+.inv-preview-table td { font-size: 13px; padding: 8px 0; border-bottom: 1px solid var(--bg-border-soft); color: var(--fg-standard); }
+.inv-preview-table td:last-child { text-align: right; font-weight: 500; color: var(--fg-strong); }
+.inv-preview-totals { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; margin-top: 12px; }
+.inv-preview-total-row { display: flex; gap: 32px; font-size: 13px; }
+.inv-preview-total-row.final { font-weight: 700; font-size: 15px; color: var(--fg-strong); }
+</style>
+</head>
+<body>
+<div class="layout">
+
+  <!-- ══ SIDEBAR ══ -->
+  <nav class="sidebar">
+    <div class="sidebar-top">
+      <a class="logo" href="#">Rho</a>
+      <button class="sidebar-collapse"><i data-lucide="panel-left-close" style="width:15px;height:15px"></i></button>
+    </div>
+    <button class="org-switcher">
+      <div class="org-avatar">AQ</div>
+      <span class="org-name">AP QBO</span>
+      <i data-lucide="chevron-down" style="width:13px;height:13px;color:var(--fg-light)"></i>
+    </button>
+    <div class="nav">
+      <a class="nav-item" href="#"><i data-lucide="home" class="nav-icon"></i><span class="nav-label">Home</span></a>
+      <a class="nav-item" href="#"><i data-lucide="landmark" class="nav-icon"></i><span class="nav-label">Banking</span><i data-lucide="chevron-down" class="nav-chevron"></i></a>
+      <a class="nav-item" href="#"><i data-lucide="credit-card" class="nav-icon"></i><span class="nav-label">Cards</span><i data-lucide="chevron-down" class="nav-chevron"></i></a>
+      <a class="nav-item" href="#"><i data-lucide="users" class="nav-icon"></i><span class="nav-label">Vendors</span></a>
+      <a class="nav-item" href="#"><i data-lucide="bar-chart-2" class="nav-icon"></i><span class="nav-label">Reporting</span><i data-lucide="chevron-down" class="nav-chevron"></i></a>
+      <div class="nav-section-label">Workflows</div>
+      <a class="nav-item" id="nav-invoicing" href="#" onclick="return showScreen('invoices',event)">
+        <i data-lucide="file-text" class="nav-icon"></i>
+        <span class="nav-label">Invoicing</span><span class="nav-badge">New</span>
+        <i data-lucide="chevron-down" class="nav-chevron" id="nav-invoicing-chev"></i>
+      </a>
+      <div class="nav-sub" id="nav-sub-invoicing" style="display:none">
+        <a class="nav-item" id="nav-invoices" href="#" onclick="return showScreen('invoices',event)">Invoices</a>
+        <a class="nav-item" href="invoicing-customers.html">Customers</a>
+      </div>
+      <a class="nav-item" href="#"><i data-lucide="receipt" class="nav-icon"></i><span class="nav-label">Expenses</span><i data-lucide="chevron-down" class="nav-chevron"></i></a>
+      <a class="nav-item" href="#"><i data-lucide="rotate-ccw" class="nav-icon"></i><span class="nav-label">Reimbursements</span></a>
+      <a class="nav-item" href="#"><i data-lucide="send" class="nav-icon"></i><span class="nav-label">Bill Pay</span><i data-lucide="chevron-down" class="nav-chevron"></i></a>
+      <a class="nav-item" id="nav-accounting" href="#" onclick="return showScreen('accounting',event)">
+        <i data-lucide="book-open" class="nav-icon"></i>
+        <span class="nav-label">Accounting</span>
+        <i data-lucide="chevron-down" class="nav-chevron" id="nav-accounting-chev"></i>
+      </a>
+      <div class="nav-sub" id="nav-sub-accounting" style="display:none">
+        <a class="nav-item" id="nav-dashboard" href="#" onclick="return showScreen('accounting',event)">Dashboard</a>
+        <a class="nav-item" href="mapping-rules.html">Mapping Rules</a>
+        <a class="nav-item" id="nav-settings" href="#" onclick="return showScreen('settings',event)">Settings</a>
+      </div>
+      <div class="nav-section-label">Administration</div>
+      <a class="nav-item" href="#"><i data-lucide="user-cog" class="nav-icon"></i><span class="nav-label">Users</span></a>
+      <a class="nav-item" href="#"><i data-lucide="plug" class="nav-icon"></i><span class="nav-label">Integrations</span></a>
+      <a class="nav-item" href="#"><i data-lucide="gift" class="nav-icon"></i><span class="nav-label">Partner Perks</span></a>
+    </div>
+    <div class="sidebar-bottom">
+      <button class="nav-item" style="color:var(--fg-light)"><i data-lucide="help-circle" class="nav-icon"></i><span class="nav-label" style="font-size:13px">Help &amp; support</span></button>
+    </div>
+  </nav>
+
+  <!-- ══ MAIN ══ -->
+  <div class="main">
+
+    <!-- Topbar -->
+    <div class="topbar">
+      <button class="topbar-earn"><i data-lucide="gift" style="width:13px;height:13px"></i>Earn $500</button>
+      <button class="topbar-btn"><i data-lucide="help-circle" style="width:14px;height:14px"></i>Help Center</button>
+      <button class="topbar-icon-btn"><i data-lucide="bell" style="width:15px;height:15px"></i><span class="notif-dot"></span></button>
+      <button class="user-btn">
+        <div class="user-avatar">DR</div>
+        <div><div class="user-name">Daniela Rivas</div><div class="user-role">Admin</div></div>
+        <i data-lucide="chevron-down" style="width:12px;height:12px;color:var(--fg-light)"></i>
+      </button>
+    </div>
+
+    <!-- ══ SCREEN: Setup / Accounting Settings ══ -->
+    <div class="screen active page" id="screen-settings">
+      <div class="page-header">
+        <h1 class="page-title">Accounting Settings</h1>
+        <button class="icon-btn"><i data-lucide="more-horizontal" style="width:17px;height:17px"></i></button>
+      </div>
+
+      <!-- Tabs -->
+      <div class="tabs" style="margin-bottom:20px">
+        <div class="tab active">General</div>
+        <div class="tab">Recurring Syncs</div>
+        <div class="tab">Memo &amp; Date</div>
+      </div>
+
+      <div style="max-width:600px;display:flex;flex-direction:column;gap:12px">
+
+        <!-- QB connection -->
+        <div style="display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--bg-brand-xlight);border:1.5px solid var(--fg-brand);border-radius:var(--r-xl)">
+          <span class="status-dot"></span>
+          <div style="flex:1">
+            <div style="font-size:13.5px;font-weight:600;color:var(--fg-strong)">QuickBooks Online — Connected</div>
+            <div style="font-size:12px;color:var(--fg-light)">AP QBO · Last synced Jun 1, 2026</div>
+          </div>
+          <button class="btn btn-secondary btn-sm">Manage</button>
+        </div>
+
+        <!-- Setting: Sync customers to QB -->
+        <div style="background:var(--bg-white);border:1px solid var(--bg-border);border-radius:var(--r-xl);padding:16px 20px">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:14px">
+            <div>
+              <div style="font-size:13.5px;font-weight:600;color:var(--fg-strong);margin-bottom:3px">Sync customers to QuickBooks</div>
+              <div style="font-size:12.5px;color:var(--fg-light);line-height:1.5">Keep your Rho and QuickBooks customer lists in sync. When turned on, any customer you add or update in Rho is automatically reflected in QuickBooks — so invoice payments show up with the right customer, not as unmatched deposits.</div>
+            </div>
+            <span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:var(--r-pill);background:var(--bg-warn-light);color:var(--fg-warning);white-space:nowrap;flex-shrink:0">Required for sync</span>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;padding-top:14px;border-top:1px solid var(--bg-border-soft)">
+            <div>
+              <div style="font-size:13px;font-weight:500;color:var(--fg-strong)">Enable customer sync</div>
+              <div style="font-size:12px;color:var(--fg-light);margin-top:2px">Rho → QuickBooks, one-way. New customers synced daily.</div>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="cust-sync-toggle" checked onchange="onCustSyncChange(this)">
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+          <div id="cust-sync-status" style="margin-top:10px;font-size:12px;color:var(--fg-positive);display:flex;align-items:center;gap:5px">
+            <i data-lucide="check-circle" style="width:12px;height:12px"></i>10 customers synced to QuickBooks
+          </div>
+        </div>
+
+        <!-- Setting: Sync invoice payments immediately -->
+        <div style="background:var(--bg-white);border:1px solid var(--bg-border);border-radius:var(--r-xl);padding:16px 20px">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:14px">
+            <div>
+              <div style="font-size:13.5px;font-weight:600;color:var(--fg-strong);margin-bottom:3px">Sync invoice payments immediately on match</div>
+              <div style="font-size:12.5px;color:var(--fg-light);line-height:1.5">When an invoice payment is matched to an invoice in Rho, push it to QuickBooks right away rather than waiting for the next scheduled sync cycle.</div>
+            </div>
+            <span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:var(--r-pill);background:var(--bg-muted);color:var(--fg-light);white-space:nowrap;flex-shrink:0">Recommended</span>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;padding-top:14px;border-top:1px solid var(--bg-border-soft)">
+            <div>
+              <div style="font-size:13px;font-weight:500;color:var(--fg-strong)">Immediate sync on match</div>
+              <div style="font-size:12px;color:var(--fg-light);margin-top:2px">Off: payments sync on your next scheduled cycle.</div>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" checked>
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+        </div>
+
+      </div>
+    </div><!-- /screen-settings -->
+
+    <!-- ══ SCREEN: Invoices ══ -->
+    <div class="screen page" id="screen-invoices">
+      <div class="page-header">
+        <h1 class="page-title">Invoices</h1>
+        <div style="display:flex;gap:8px">
+          <button class="btn"><i data-lucide="settings-2" style="width:13px;height:13px"></i>Customize template</button>
+          <button class="btn btn-primary"><i data-lucide="plus" style="width:13px;height:13px"></i>Create invoice</button>
+        </div>
+      </div>
+
+      <!-- Stat cards -->
+      <div class="stat-cards">
+        <div class="stat-card active" id="isc-confirm" onclick="filterInv('confirm')">
+          <div class="sc-icon-row"><div class="sc-icon confirm"><i data-lucide="file-check" style="width:14px;height:14px"></i>Confirm payment</div><i data-lucide="filter" style="width:12px;height:12px;color:var(--fg-subdued)"></i></div>
+          <div class="sc-amt">$500.00</div><div class="sc-sub">1 invoice</div>
+        </div>
+        <div class="stat-card" id="isc-overdue" onclick="filterInv('overdue')">
+          <div class="sc-icon-row"><div class="sc-icon overdue"><i data-lucide="alert-triangle" style="width:14px;height:14px"></i>Overdue</div><i data-lucide="filter" style="width:12px;height:12px;color:var(--fg-subdued)"></i></div>
+          <div class="sc-amt">$57,000.00</div><div class="sc-sub">3 invoices</div>
+        </div>
+        <div class="stat-card" id="isc-unpaid" onclick="filterInv('unpaid')">
+          <div class="sc-icon-row"><div class="sc-icon unpaid"><i data-lucide="clock" style="width:14px;height:14px"></i>Unpaid</div><i data-lucide="filter" style="width:12px;height:12px;color:var(--fg-subdued)"></i></div>
+          <div class="sc-amt">$5,323.00</div><div class="sc-sub">2 invoices</div>
+        </div>
+        <div class="stat-card" id="isc-paid" onclick="filterInv('paid')">
+          <div class="sc-icon-row"><div class="sc-icon paid"><i data-lucide="check-circle" style="width:14px;height:14px"></i>Paid</div><i data-lucide="filter" style="width:12px;height:12px;color:var(--fg-subdued)"></i></div>
+          <div class="sc-amt">$15,250.00</div><div class="sc-sub">3 invoices</div>
+        </div>
+      </div>
+
+      <!-- Toolbar -->
+      <div class="toolbar">
+        <button class="btn"><i data-lucide="filter" style="width:13px;height:13px"></i>Filter</button>
+        <button class="btn"><i data-lucide="calendar" style="width:13px;height:13px"></i>All time</button>
+        <button class="btn"><i data-lucide="file" style="width:13px;height:13px"></i>All types</button>
+        <div class="search-wrap">
+          <i data-lucide="search" style="width:13px;height:13px;color:var(--fg-subdued);flex-shrink:0"></i>
+          <input type="text" placeholder="Search invoices..." oninput="searchInv(this.value)">
+        </div>
+        <button class="btn"><i data-lucide="download" style="width:13px;height:13px"></i>Export</button>
+      </div>
+
+      <!-- Table -->
+      <div class="table-container">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th><div class="cb"></div></th>
+                <th>Amount</th>
+                <th>Status</th>
+                <th>Customer / Invoice Number</th>
+                <th>Due Date / Invoice Date</th>
+                <th>Cadence</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="inv-tbody"></tbody>
+          </table>
+        </div>
+        <div class="pagination">
+          <div class="pagination-left">Invoices per page: <button class="page-size-btn">25 <i data-lucide="chevron-down" style="width:11px;height:11px"></i></button></div>
+          <span id="inv-info">1–9 of 9 invoices</span>
+          <div class="pagination-nav">
+            <span>1 of 1 pages</span>
+            <button class="page-btn" disabled><i data-lucide="chevron-left" style="width:12px;height:12px"></i></button>
+            <button class="page-btn" disabled><i data-lucide="chevron-right" style="width:12px;height:12px"></i></button>
+          </div>
+        </div>
+      </div>
+    </div><!-- /screen-invoices -->
+
+    <!-- ══ SCREEN: Accounting Dashboard ══ -->
+    <div class="screen page" id="screen-accounting">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Accounting</h1>
+          <div class="page-subtitle">
+            <span class="status-dot"></span>
+            <span>QuickBooks:</span>
+            <span class="status-connected">Connected</span>
+            <span style="color:var(--fg-subdued)">·</span>
+            <span>Last synced on: Jun 01, 2026</span>
+          </div>
+        </div>
+        <button class="icon-btn"><i data-lucide="more-horizontal" style="width:17px;height:17px"></i></button>
+      </div>
+
+      <!-- Customer attention banner -->
+      <div id="banner-customers" style="display:flex;align-items:flex-start;gap:10px;padding:11px 16px;background:var(--bg-warn-light);border:1px solid #F5DFA0;border-radius:var(--r-xl);margin-bottom:12px;font-size:13px;line-height:1.5">
+        <i data-lucide="alert-triangle" style="width:15px;height:15px;color:var(--fg-warning);flex-shrink:0;margin-top:1px"></i>
+        <div style="flex:1">
+          <span style="font-weight:600;color:var(--fg-warning)">3 customers need attention</span>
+          <span style="color:var(--fg-standard)"> — 1 has a broken QB link (customer deleted in QB), 1 has a name conflict, 1 has no QB mapping yet.</span>
+          <button onclick="showScreen('invoices');document.getElementById('banner-customers').style.display='none'" style="font-size:13px;font-weight:600;color:var(--fg-warning);background:none;border:none;cursor:pointer;font-family:var(--font-body);margin-left:6px;text-decoration:underline;text-underline-offset:2px">Resolve in Invoicing → Customers</button>
+        </div>
+        <button onclick="document.getElementById('banner-customers').style.display='none'" style="background:none;border:none;cursor:pointer;color:var(--fg-warning);padding:0;flex-shrink:0;margin-top:1px"><i data-lucide="x" style="width:13px;height:13px"></i></button>
+      </div>
+
+      <!-- Reclassification notification card -->
+      <div id="banner-reclass" style="display:flex;align-items:flex-start;gap:10px;padding:12px 16px;background:var(--bg-brand-light);border:1px solid #A7F3D0;border-radius:var(--r-xl);margin-bottom:16px;font-size:13px;line-height:1.5">
+        <div style="width:28px;height:28px;border-radius:var(--r-md);background:var(--bg-brand-xlight);border:1px solid #A7F3D0;display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--fg-brand-dark)"><svg width="14" height="14" viewBox="0 0 16 16" fill="none"><rect x="2.5" y="1.5" width="11" height="13" rx="1.5" stroke="currentColor" stroke-width="1.3"/><path d="M5.5 5h5M5.5 7.5h5M5.5 10h3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></div>
+        <div style="flex:1">
+          <div style="font-weight:600;color:var(--fg-positive);margin-bottom:2px">2 bank deposits reclassified as Invoice Payments</div>
+          <div style="color:var(--fg-standard)">These deposits were matched to paid invoices and will re-sync to QuickBooks as Invoice Payments, replacing the existing Bank Deposits.</div>
+          <button onclick="showScreen('invoices')" style="font-size:13px;font-weight:600;color:var(--fg-positive);background:none;border:none;cursor:pointer;font-family:var(--font-body);margin-top:4px;padding:0;text-decoration:underline;text-underline-offset:2px">View in Invoicing →</button>
+        </div>
+        <button onclick="document.getElementById('banner-reclass').style.display='none'" style="background:none;border:none;cursor:pointer;color:var(--fg-positive);padding:0;flex-shrink:0;margin-top:1px"><i data-lucide="x" style="width:13px;height:13px"></i></button>
+      </div>
+
+      <!-- Stat cards -->
+      <div class="stat-cards">
+        <div class="stat-card s-error" id="sc-error" onclick="filterAcct('error')">
+          <div class="sc-header">Sync error <i data-lucide="filter" style="width:12px;height:12px;color:var(--fg-subdued)"></i></div>
+          <div class="sc-count">1</div>
+        </div>
+        <div class="stat-card" id="sc-not-synced" onclick="filterAcct('not-synced')">
+          <div class="sc-header">Needs syncing <i data-lucide="filter" style="width:12px;height:12px;color:var(--fg-subdued)"></i></div>
+          <div class="sc-count">2</div>
+        </div>
+        <div class="stat-card active" id="sc-all" onclick="filterAcct('all')">
+          <div class="sc-header">Synced <i data-lucide="filter" style="width:12px;height:12px;color:var(--fg-subdued)"></i></div>
+          <div class="sc-count">47</div>
+        </div>
+        <div class="stat-card" id="sc-skipped" onclick="filterAcct('skipped')">
+          <div class="sc-header">Sync skipped <i data-lucide="filter" style="width:12px;height:12px;color:var(--fg-subdued)"></i></div>
+          <div class="sc-count">3</div>
+        </div>
+      </div>
+
+      <!-- Toolbar -->
+      <div class="toolbar">
+        <button class="btn"><i data-lucide="filter" style="width:13px;height:13px"></i>Filter</button>
+        <button class="btn"><i data-lucide="calendar" style="width:13px;height:13px"></i>This year <i data-lucide="x-circle" style="width:12px;height:12px;color:var(--fg-subdued)"></i></button>
+        <div class="search-wrap">
+          <i data-lucide="search" style="width:13px;height:13px;color:var(--fg-subdued);flex-shrink:0"></i>
+          <input type="text" placeholder="Search transactions..." oninput="searchAcct(this.value)">
+        </div>
+        <button class="btn"><i data-lucide="wand-2" style="width:13px;height:13px;color:var(--fg-brand)"></i>Suggest coding</button>
+        <button class="btn btn-primary"><i data-lucide="refresh-cw" style="width:13px;height:13px"></i>Sync...</button>
+      </div>
+
+      <!-- Table -->
+      <div class="table-container">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th><div class="cb" id="cb-all"></div></th>
+                <th style="cursor:pointer"><span style="display:flex;align-items:center;gap:3px"><i data-lucide="arrow-down" style="width:11px;height:11px;color:var(--fg-brand)"></i>Settled At</span></th>
+                <th>To / From</th>
+                <th>Amount</th>
+                <th>Transaction Type</th>
+                <th style="width:36px"><i data-lucide="paperclip" style="width:12px;height:12px"></i></th>
+                <th>Sync Status</th>
+                <th class="c-memo">Memo</th>
+                <th class="c-qba">QB Account</th>
+                <th class="c-cls">QB Class</th>
+                <th class="c-entity">QB Entity</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="acct-tbody"></tbody>
+          </table>
+        </div>
+        <div class="pagination">
+          <div class="pagination-left">Transactions per page: <button class="page-size-btn">25 <i data-lucide="chevron-down" style="width:11px;height:11px"></i></button></div>
+          <span id="acct-info">1–6 of 6 transactions</span>
+          <div class="pagination-nav">
+            <span>1 of 1 pages</span>
+            <button class="page-btn" disabled><i data-lucide="chevron-left" style="width:12px;height:12px"></i></button>
+            <button class="page-btn" disabled><i data-lucide="chevron-right" style="width:12px;height:12px"></i></button>
+          </div>
+        </div>
+      </div>
+    </div><!-- /screen-accounting -->
+
+  </div><!-- /main -->
+</div><!-- /layout -->
+
+<!-- ══ INVOICE MODAL ══ -->
+<div class="inv-modal-overlay" id="inv-overlay">
+  <div class="inv-modal">
+    <div class="inv-modal-bar">
+      <button class="inv-modal-back" onclick="closeInvModal()">
+        <i data-lucide="arrow-left" style="width:14px;height:14px"></i>Invoices
+      </button>
+      <span style="color:var(--fg-subdued)">/</span>
+      <span class="inv-modal-num" id="modal-num">INV-2026-0201</span>
+      <span id="modal-status-badge" style="margin-left:4px"></span>
+      <div style="flex:1"></div>
+      <button class="btn" onclick="closeInvModal()"><i data-lucide="x" style="width:13px;height:13px"></i>Close</button>
+    </div>
+    <div class="inv-modal-body">
+
+      <!-- Left: Details panel -->
+      <div class="inv-details-panel">
+
+        <!-- Customer detail panel (slides over) -->
+        <div class="cust-panel" id="cust-panel">
+          <div class="cust-panel-header">
+            <button class="cust-panel-back" onclick="closeCustPanel()"><i data-lucide="arrow-left" style="width:13px;height:13px"></i>Back</button>
+            <span style="font-size:13px;font-weight:600;color:var(--fg-standard)" id="cpanel-title">Customer</span>
+          </div>
+          <div class="cust-panel-body">
+            <div class="cust-panel-identity">
+              <div class="vendor-avatar" style="width:36px;height:36px;font-size:13px" id="cpanel-avatar">VA</div>
+              <div>
+                <div class="cust-panel-name" id="cpanel-name">Vertex Analytics LLC</div>
+                <div id="cpanel-qb-badge" style="margin-top:4px"></div>
+              </div>
+            </div>
+            <div class="cust-panel-field"><div class="cust-panel-label">Email</div><div class="cust-panel-value" id="cpanel-email">—</div></div>
+            <div class="cust-panel-field"><div class="cust-panel-label">Open Invoices</div><div class="cust-panel-value" id="cpanel-open">—</div></div>
+            <div class="cust-panel-field"><div class="cust-panel-label">Total Outstanding</div><div class="cust-panel-value" id="cpanel-outstanding">—</div></div>
+            <div style="padding:16px 20px"><a href="invoicing-customers.html" class="btn" style="display:flex;align-items:center;gap:6px;justify-content:center;text-decoration:none;font-size:13px"><i data-lucide="users" style="width:13px;height:13px"></i>View all customers</a></div>
+          </div>
+        </div>
+
+        <!-- Header -->
+        <div class="inv-details-header" style="border-bottom:1px solid var(--bg-border);flex-shrink:0">
+          <div class="inv-details-title" id="modal-amount">$500.00</div>
+          <div style="font-size:12.5px;color:var(--fg-light);margin-top:4px" id="modal-due">Due Jun 5, 2026</div>
+        </div>
+
+        <!-- Accordions -->
+        <div class="inv-accordions">
+
+          <!-- Confirm payment (confirm status only) -->
+          <div class="inv-accordion" id="acc-confirm" style="display:none">
+            <div class="inv-acc-header" onclick="toggleAcc(this)">
+              <span class="inv-acc-title" style="display:flex;align-items:center;gap:6px;color:var(--fg-brand-dark)"><i data-lucide="file-check" style="width:13px;height:13px"></i>Confirm payment</span>
+              <i data-lucide="chevron-down" class="inv-acc-chev"></i>
+            </div>
+            <div class="inv-acc-body">
+              <div style="font-size:12.5px;color:var(--fg-standard);line-height:1.5;margin-bottom:10px">A Rho transaction appears to match this invoice. Review and confirm to sync the payment to QuickBooks.</div>
+              <div id="confirm-tx-card" style="padding:10px 12px;border:1px solid var(--bg-border);border-radius:var(--r-md);background:var(--bg-subtle);margin-bottom:10px">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                  <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;color:var(--fg-light)">Matched transaction</div>
+                  <a href="#" class="link" style="font-size:12px" onclick="event.preventDefault();event.stopPropagation();openViewTransaction(window._currentInv?.num)">View transaction →</a>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:2px">
+                  <div style="font-size:14px;font-weight:700;color:var(--fg-positive)" id="confirm-tx-amt">+$500.00</div>
+                  <div style="font-size:12px;color:var(--fg-light)" id="confirm-tx-date">Jun 01, 2026</div>
+                </div>
+                <div style="font-size:12.5px;color:var(--fg-standard)" id="confirm-tx-from">From: Vertex Analytics LLC</div>
+                <div style="font-size:12px;color:var(--fg-light);margin-top:1px">ACH · account ••••6951</div>
+              </div>
+              <div id="confirm-actions" style="display:flex;gap:6px">
+                <button class="btn btn-primary" style="flex:1;font-size:12.5px" onclick="confirmPayment()"><i data-lucide="check" style="width:13px;height:13px"></i>Confirm match</button>
+                <button class="btn" style="font-size:12.5px" onclick="rejectPayment()">Not this payment</button>
+              </div>
+              <div id="confirm-success" style="display:none;padding:10px 12px;background:var(--bg-brand-light);border:1px solid #A7F3D0;border-radius:var(--r-md);font-size:12.5px;color:var(--fg-positive);align-items:center;gap:8px"><i data-lucide="check-circle" style="width:14px;height:14px;flex-shrink:0"></i>Payment confirmed — syncing to QuickBooks</div>
+            </div>
+          </div>
+
+          <!-- Payment (paid status only) -->
+          <div class="inv-accordion" id="acc-payment" style="display:none">
+            <div class="inv-acc-header" onclick="toggleAcc(this)">
+              <span class="inv-acc-title">Payment</span>
+              <i data-lucide="chevron-down" class="inv-acc-chev"></i>
+            </div>
+            <div class="inv-acc-body">
+              <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--bg-border);border-radius:var(--r-md);background:var(--bg-subtle);margin-bottom:8px">
+                <i data-lucide="file-text" style="width:15px;height:15px;color:var(--fg-light);flex-shrink:0"></i>
+                <div style="flex:1">
+                  <div style="font-size:13px;font-weight:600;color:var(--fg-strong)" id="payment-amount">$500.00</div>
+                  <div style="font-size:11.5px;color:var(--fg-light)" id="payment-date">Jun 1, 2026</div>
+                </div>
+                <button id="payment-tx-link" class="btn" style="font-size:12px;padding:5px 10px;" onclick="event.stopPropagation();openViewTransaction(this.dataset.invNum)">View transaction</button>
+              </div>
+              <div id="unlink-section">
+                <button onclick="toggleUnlink()" style="font-size:12px;color:var(--fg-light);background:none;border:none;cursor:pointer;font-family:var(--font-body);padding:0;text-decoration:underline;text-underline-offset:2px">Wrong transaction? Unlink payment</button>
+              </div>
+              <div id="unlink-confirm" style="display:none;margin-top:8px;padding:10px 12px;background:var(--bg-warn-light);border:1px solid #F5DFA0;border-radius:var(--r-md)">
+                <div style="font-size:12.5px;font-weight:600;color:var(--fg-warning);margin-bottom:3px">Unlink this payment?</div>
+                <div style="font-size:12px;color:var(--fg-standard);line-height:1.5;margin-bottom:8px">The transaction will be unlinked and re-synced to QuickBooks as a bank deposit. This invoice will return to unpaid status.</div>
+                <div style="display:flex;gap:6px">
+                  <button class="btn" style="font-size:12px;background:var(--fg-negative);color:#fff;border-color:var(--fg-negative)" onclick="confirmUnlink()">Unlink</button>
+                  <button class="btn" style="font-size:12px" onclick="toggleUnlink()">Cancel</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Invoice details -->
+          <div class="inv-accordion">
+            <div class="inv-acc-header" onclick="toggleAcc(this)">
+              <span class="inv-acc-title">Invoice details</span>
+              <i data-lucide="chevron-down" class="inv-acc-chev"></i>
+            </div>
+            <div class="inv-acc-body">
+              <div class="inv-detail-row" style="align-items:center">
+                <span class="inv-detail-label">Customer</span>
+                <div onclick="goToCustomer()" style="display:flex;align-items:center;gap:7px;cursor:pointer;padding:3px 6px;margin-right:-6px;border-radius:var(--r-md);flex:1;justify-content:flex-end" onmouseover="this.style.background='var(--bg-subtle)'" onmouseout="this.style.background=''">
+                  <div class="vendor-avatar" style="width:20px;height:20px;font-size:7.5px;flex-shrink:0" id="modal-cust-avatar">VA</div>
+                  <span style="font-size:13px;font-weight:500;color:var(--fg-strong)" id="modal-cust-name">Vertex Analytics LLC</span>
+                  <i data-lucide="chevron-right" style="width:12px;height:12px;color:var(--fg-subdued);flex-shrink:0"></i>
+                </div>
+              </div>
+              <div class="inv-detail-row"><span class="inv-detail-label">Invoice number</span><span class="inv-detail-value" id="modal-inv-num">INV-2026-0201</span></div>
+              <div class="inv-detail-row"><span class="inv-detail-label">Email</span><span class="inv-detail-value" id="modal-email">billing@vertexanalytics.io</span></div>
+              <div class="inv-detail-row"><span class="inv-detail-label">Cadence</span><span class="inv-detail-value" id="modal-cadence">One-Time</span></div>
+              <div class="inv-detail-row"><span class="inv-detail-label">Invoice date</span><span class="inv-detail-value" id="modal-inv-date">May 6, 2026</span></div>
+              <div class="inv-detail-row"><span class="inv-detail-label">Due date</span><span class="inv-detail-value" id="modal-due-date">Jun 5, 2026</span></div>
+              <div class="inv-detail-row"><span class="inv-detail-label">Pay via</span><span class="inv-detail-value">ACH Transfer</span></div>
+              <div class="inv-detail-row"><span class="inv-detail-label">Destination</span><span class="inv-detail-value">Checking · •••• 6951</span></div>
+            </div>
+          </div>
+
+          <!-- Rho attributes -->
+          <div class="inv-accordion">
+            <div class="inv-acc-header" onclick="toggleAcc(this)">
+              <span class="inv-acc-title">Rho attributes</span>
+              <i data-lucide="chevron-down" class="inv-acc-chev" style="transform:rotate(-90deg)"></i>
+            </div>
+            <div class="inv-acc-body collapsed">
+              <div class="inv-detail-row"><span class="inv-detail-label">Department</span><span class="inv-detail-value" style="color:var(--fg-subdued)">—</span></div>
+              <div class="inv-detail-row"><span class="inv-detail-label">Labels</span><span class="inv-detail-value" style="color:var(--fg-subdued)">—</span></div>
+              <div class="inv-detail-row"><span class="inv-detail-label">Note</span><span class="inv-detail-value" style="color:var(--fg-subdued)">—</span></div>
+            </div>
+          </div>
+
+          <!-- QuickBooks -->
+          <div class="inv-accordion">
+            <div class="inv-acc-header" onclick="toggleAcc(this)">
+              <span class="inv-acc-title">QuickBooks</span>
+              <i data-lucide="chevron-down" class="inv-acc-chev" style="transform:rotate(-90deg)"></i>
+            </div>
+            <div class="inv-acc-body collapsed" id="qb-section-body"></div>
+          </div>
+
+        </div><!-- /inv-accordions -->
+
+        <!-- Actions footer -->
+        <div class="inv-actions-wrap">
+          <div class="inv-actions">
+            <button class="btn btn-primary" style="flex:1" id="modal-send-btn"><i data-lucide="send" style="width:13px;height:13px"></i>Send invoice</button>
+            <button class="btn" id="modal-action-btn"><i data-lucide="check-circle" style="width:13px;height:13px"></i>Mark as paid</button>
+          </div>
+          <div id="mark-paid-note" style="padding:8px 20px 10px;font-size:11.5px;color:var(--fg-light);line-height:1.45;border-top:1px solid var(--bg-border-soft)">
+            Payment received outside Rho? Mark as paid to close the invoice in QuickBooks. No transaction will appear in the accounting dashboard.
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Invoice preview -->
+      <div class="inv-preview-panel">
+        <div class="inv-preview-doc">
+          <div class="inv-preview-header">
+            <div>
+              <div class="inv-preview-logo">Rho</div>
+              <div style="font-size:11px;color:var(--fg-light);margin-top:4px">AP QBO<br>Third Avenue, Brooklyn, TX 10001</div>
+            </div>
+            <div class="inv-preview-num" style="text-align:right">
+              <div style="font-size:11px;color:var(--fg-light);text-transform:uppercase;letter-spacing:.07em">Invoice</div>
+              <div class="num" id="preview-num">INV-2026-0201</div>
+              <div style="margin-top:4px" id="preview-status"></div>
+            </div>
+          </div>
+          <div class="inv-preview-from-to">
+            <div>
+              <div class="inv-preview-party-label">From</div>
+              <div class="inv-preview-party-name">AP QBO</div>
+              <div class="inv-preview-party-detail">Third Avenue<br>Brooklyn, TX 10001</div>
+            </div>
+            <div>
+              <div class="inv-preview-party-label">To</div>
+              <div class="inv-preview-party-name" id="preview-to">Vertex Analytics LLC</div>
+              <div class="inv-preview-party-detail" id="preview-to-detail">billing@vertexanalytics.io</div>
+            </div>
+          </div>
+          <table class="inv-preview-table">
+            <thead><tr><th>Description</th><th>Qty</th><th>Unit price</th><th>Total</th></tr></thead>
+            <tbody id="preview-items"></tbody>
+          </table>
+          <div class="inv-preview-totals">
+            <div class="inv-preview-total-row"><span style="color:var(--fg-light)">Subtotal</span><span id="preview-subtotal">$500.00</span></div>
+            <div class="inv-preview-total-row final"><span>Total due</span><span id="preview-total">$500.00</span></div>
+          </div>
+          <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--bg-border);font-size:12px;color:var(--fg-light)">
+            <div style="font-weight:600;margin-bottom:3px">Pay via ACH</div>
+            <div>Bank: Rho · Routing: ••••••0001 · Account: ••••6951</div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /inv-modal-body -->
+  </div><!-- /inv-modal -->
+</div><!-- /inv-overlay -->
+
+<!-- ══ TRANSACTION DRAWER ══ -->
+<div class="drawer-overlay" id="overlay" onclick="closeDrawer()"></div>
+<div class="drawer" id="drawer"></div>
+
+<script>
+lucide.createIcons();
+
+/* ── Colors / utils ── */
+const VC=['#7B5CF0','#E74C8B','#06BC9A','#F39C12','#3498DB','#E67E22','#9B59B6','#1ABC9C','#E74C3C','#2980B9'];
+const vc=n=>{let h=0;for(let c of n)h=(h*31+c.charCodeAt(0))&0xFF;return VC[h%VC.length];};
+const ini=n=>{const w=n.trim().split(/\s+/);return w.length>=2?(w[0][0]+w[w.length-1][0]).toUpperCase():n.slice(0,2).toUpperCase();};
+const dash='<span style="color:var(--fg-subdued)">—</span>';
+
+/* ── Invoice data ── */
+const INVOICES=[
+  {id:'c01',num:'INV-2026-0201',cust:'Vertex Analytics LLC',amt:'$500.00',rawAmt:500, status:'confirm',due:'Jun 5, 2026',invDate:'May 6, 2026',cadence:'One-Time',cadenceSub:'',item:'API Usage (12,000 req @ $0.002)',qty:1,unitPrice:'$500.00',custQb:true,payQb:false,confirmTxAmt:'$500.00',confirmTxDate:'Jun 01, 2026',confirmTxFrom:'Vertex Analytics LLC'},
+  {id:'p01',num:'INV-2026-0188',cust:'Target',            amt:'$12,000.00',rawAmt:12000,status:'paid',  due:'May 25, 2026',invDate:'Apr 25, 2026',cadence:'Monthly · 2 of 12',cadenceSub:'Next on Jul 1',item:'Enterprise Agreement',qty:1,unitPrice:'$12,000.00',paidDate:'May 23, 2026',custQb:true,payQb:true},
+  {id:'p02',num:'INV-2026-0185',cust:'Vertex Analytics LLC',amt:'$2,500.00',rawAmt:2500,status:'paid', due:'May 20, 2026',invDate:'Apr 20, 2026',cadence:'One-Time',cadenceSub:'',item:'One-time Setup Fee',qty:1,unitPrice:'$2,500.00',paidDate:'May 18, 2026',custQb:true,payQb:true},
+  {id:'p03',num:'INV-2026-0090',cust:'konrad test',       amt:'$750.00',  rawAmt:750,  status:'paid',  due:'Apr 15, 2026',invDate:'Mar 15, 2026',cadence:'Monthly',cadenceSub:'Next on Jul 1',item:'Consulting',qty:1,unitPrice:'$750.00',paidDate:'Apr 14, 2026',custQb:true,payQb:false},
+  {id:'o01',num:'INV-2026-0129',cust:'Target',            amt:'$51,500.00',rawAmt:51500,status:'overdue',due:'Apr 25, 2026',invDate:'Mar 26, 2026',cadence:'Monthly',cadenceSub:'Next on Jul 1',item:'Professional Services',qty:1,unitPrice:'$51,500.00',overdueBy:'37 days',custQb:true,payQb:false},
+  {id:'o02',num:'INV-2026-0148',cust:'Vertex Analytics LLC',amt:'$500.00',rawAmt:500,  status:'overdue',due:'May 2, 2026', invDate:'Apr 2, 2026', cadence:'Monthly',cadenceSub:'Schedule finished',item:'API Usage',qty:1,unitPrice:'$500.00',overdueBy:'30 days',custQb:true,payQb:false},
+  {id:'o03',num:'INV-2026-0164',cust:'Vertex Analytics LLC',amt:'$5,000.00',rawAmt:5000,status:'overdue',due:'May 7, 2026', invDate:'Apr 7, 2026', cadence:'Monthly · 4 of 10',cadenceSub:'Next on Jul 1',item:'Enterprise License',qty:1,unitPrice:'$5,000.00',overdueBy:'25 days',custQb:true,payQb:false},
+  {id:'u01',num:'INV-2026-0172',cust:'NEW TEST CUSTOMER', amt:'$1,500.00',rawAmt:1500, status:'unpaid', due:'Jun 15, 2026',invDate:'May 15, 2026',cadence:'Monthly',cadenceSub:'Next on Jul 1',item:'Monthly Retainer',qty:1,unitPrice:'$1,500.00',custQb:false,payQb:false},
+  {id:'u02',num:'INV-2026-0192',cust:'NEW TEST CUSTOMER', amt:'$3,823.00',rawAmt:3823, status:'unpaid', due:'Jun 22, 2026',invDate:'May 22, 2026',cadence:'Monthly',cadenceSub:'Next on Jul 1',item:'Development Services',qty:1,unitPrice:'$3,823.00',custQb:false,payQb:false},
+];
+
+const CUST_INFO={
+  'Vertex Analytics LLC':{email:'billing@vertexanalytics.io',open:18,outstanding:'$12,500.00',qb:true},
+  'Target':              {email:'ar@target.com',             open:2, outstanding:'$53,001.69',qb:true},
+  'konrad test':         {email:'konrad@example.com',        open:1, outstanding:'$11,495.82',qb:true},
+  'NEW TEST CUSTOMER':   {email:'test@newcustomer.com',      open:4, outstanding:'$7,323.00', qb:false},
+};
+
+/* ── Accounting data ── */
+const ROWS=[
+  {id:16,date:'Jun 01, 2026',vendor:'Vertex Analytics LLC',amount:'500.00',  tk:'invoice',sub:'INV-2026-0201',attach:false,sync:'update-required',memo:'',acct:'Accounts Receivable',cls:'',vend:'',cust:'Vertex Analytics LLC',invoiceNum:'INV-2026-0201',reclassified:true, reclassDate:'Jun 01, 2026',errType:null},
+  {id:17,date:'May 29, 2026',vendor:'Luminary Group',      amount:'21.23',   tk:'invoice',sub:'INV-2026-0142',attach:false,sync:'synced',       memo:'',acct:'Accounts Receivable',cls:'',vend:'',cust:'Luminary Group',       invoiceNum:'INV-2026-0142',reclassified:false,reclassDate:null,        errType:null},
+  {id:18,date:'May 15, 2026',vendor:'Harbor Tech Inc',     amount:'1200.00', tk:'invoice',sub:'INV-2026-0128',attach:false,sync:'error',        memo:'',acct:'Accounts Receivable',cls:'',vend:'',cust:'Harbor Tech Inc',     invoiceNum:'INV-2026-0128',reclassified:true, reclassDate:'May 15, 2026',errType:'closed-period'},
+  {id:19,date:'May 23, 2026',vendor:'Target',              amount:'12000.00',tk:'invoice',sub:'INV-2026-0188',attach:false,sync:'synced',       memo:'',acct:'Accounts Receivable',cls:'',vend:'',cust:'Target',             invoiceNum:'INV-2026-0188',reclassified:false,reclassDate:null,        errType:null},
+  {id:20,date:'May 18, 2026',vendor:'Vertex Analytics LLC',amount:'2500.00', tk:'invoice',sub:'INV-2026-0185',attach:false,sync:'synced',       memo:'',acct:'Accounts Receivable',cls:'',vend:'',cust:'Vertex Analytics LLC',invoiceNum:'INV-2026-0185',reclassified:false,reclassDate:null,        errType:null},
+  {id:21,date:'Apr 14, 2026',vendor:'konrad test',         amount:'750.00',  tk:'invoice',sub:'INV-2026-0090',attach:false,sync:'not-synced',   memo:'',acct:'Accounts Receivable',cls:'',vend:'',cust:'konrad test',        invoiceNum:'INV-2026-0090',reclassified:false,reclassDate:null,        errType:null},
+  {id:1, date:'Jun 01, 2026',vendor:'Payroll',             amount:'28500.00',tk:'banking', sub:'Internal',     attach:false,sync:'not-synced',  memo:'',acct:'',                  cls:'',vend:'',cust:'',invoiceNum:null,reclassified:false,reclassDate:null,errType:null},
+  {id:2, date:'May 31, 2026',vendor:'AWS',                 amount:'1243.50', tk:'cards',   sub:'•••• 4921',    attach:true, sync:'synced',      memo:'Cloud infrastructure',acct:'Software & Tools',cls:'Engineering',vend:'AWS',cust:'',invoiceNum:null,reclassified:false,reclassDate:null,errType:null},
+  {id:3, date:'May 30, 2026',vendor:'Acme Corp',           amount:'3400.00', tk:'bills',   sub:'BILL-0234',    attach:true, sync:'synced',      memo:'Office supplies',acct:'Office Supplies',cls:'',vend:'Acme Corp',cust:'',invoiceNum:null,reclassified:false,reclassDate:null,errType:null},
+];
+
+const TYPE={
+  invoice:{label:'Invoice Payment',icon:'arrow-down-circle',cls:'invoice'},
+  banking:{label:'Transfer',       icon:'landmark',          cls:''},
+  cards:  {label:'Card Expense',   icon:'credit-card',       cls:'cards'},
+  bills:  {label:'Bill Payment',   icon:'file-text',         cls:'bills'},
+  reimb:  {label:'Reimbursement',  icon:'user-check',        cls:'reimb'},
+};
+const SYNC={
+  'synced':        {label:'Synced',          cls:'badge-synced'},
+  'not-synced':    {label:'Not synced',      cls:'badge-not-synced'},
+  'error':         {label:'Sync error',      cls:'badge-error'},
+  'skipped':       {label:'Sync skipped',    cls:'badge-skipped'},
+  'update-required':{label:'Update required',cls:'badge-update'},
+};
+
+/* ── INV_ICON ── */
+function INV_ICON(sz){return `<svg width="${sz}" height="${sz}" viewBox="0 0 16 16" fill="none"><rect x="2.5" y="1.5" width="11" height="13" rx="1.5" stroke="currentColor" stroke-width="1.3"/><path d="M5.5 5h5M5.5 7.5h5M5.5 10h3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>`;}
+
+/* ── Screen switching ── */
+let _screen='settings';
+
+function showScreen(name, e){
+  if(e) e.preventDefault();
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  const el=document.getElementById('screen-'+name);
+  if(el) el.classList.add('active');
+  _screen=name;
+  updateSidebarActive(name);
+  if(name==='invoices'){renderInv();invFilter='all';document.querySelectorAll('[id^="isc-"]').forEach(c=>c.classList.remove('active'));document.getElementById('isc-confirm')?.classList.add('active');}
+  if(name==='accounting') renderAcct();
+  lucide.createIcons();
+  return false;
+}
+
+function updateSidebarActive(name){
+  document.querySelectorAll('.nav-item').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.nav-sub').forEach(el=>el.style.display='none');
+
+  if(name==='invoices'){
+    document.getElementById('nav-invoicing')?.classList.add('active');
+    document.getElementById('nav-sub-invoicing').style.display='block';
+    document.getElementById('nav-invoices')?.classList.add('active');
+  } else if(name==='accounting'||name==='settings'){
+    document.getElementById('nav-accounting')?.classList.add('active');
+    document.getElementById('nav-sub-accounting').style.display='block';
+    if(name==='accounting') document.getElementById('nav-dashboard')?.classList.add('active');
+    if(name==='settings')   document.getElementById('nav-settings')?.classList.add('active');
+  }
+}
+
+
+/* ── Invoice table ── */
+let invFilter='all', invSearch='';
+const STATUS_PILL={confirm:'pill-confirm',unpaid:'pill-unpaid',overdue:'pill-overdue',paid:'pill-paid'};
+const STATUS_LABEL={confirm:'Confirm payment',unpaid:'Unpaid',overdue:'Overdue',paid:'Paid'};
+
+function renderInv(){
+  let d=INVOICES;
+  if(invFilter!=='all') d=d.filter(r=>r.status===invFilter);
+  if(invSearch) d=d.filter(r=>r.cust.toLowerCase().includes(invSearch)||r.num.toLowerCase().includes(invSearch));
+  const tbody=document.getElementById('inv-tbody');
+  if(!tbody) return;
+
+  tbody.innerHTML=d.map(r=>{
+    const overdueTag=r.overdueBy?`<span class="cell-sub warn">Overdue ${r.overdueBy}</span>`:'';
+    const cadSub=r.cadenceSub?`<span class="cadence-sub${r.cadenceSub==='Schedule finished'?' done':''}">${r.cadenceSub}</span>`:'';
+    return `<tr onclick="openInvModal('${r.id}')">
+      <td onclick="event.stopPropagation()"><div class="cb"></div></td>
+      <td style="font-weight:600;font-variant-numeric:tabular-nums;font-size:13.5px">${r.amt}</td>
+      <td><span class="pill ${STATUS_PILL[r.status]||''}">${STATUS_LABEL[r.status]||r.status}</span></td>
+      <td><div class="cell-two">
+        <div style="display:flex;align-items:center;gap:7px">
+          <div class="vendor-avatar" style="background:${vc(r.cust)};width:22px;height:22px;font-size:8px">${ini(r.cust)}</div>
+          <span class="cell-main">${r.cust}</span>
+        </div>
+        <span class="cell-sub" style="padding-left:29px">${r.num}</span>
+      </div></td>
+      <td><div class="cell-two">
+        <span class="cell-main">${r.due}</span>
+        ${overdueTag||`<span class="cell-sub">${r.invDate}</span>`}
+      </div></td>
+      <td><div class="cadence-cell">
+        <span class="cadence-label">${r.cadence}</span>
+        ${cadSub}
+      </div></td>
+      <td><div class="row-actions">
+        <button class="act-btn" onclick="event.stopPropagation()"><i data-lucide="send" style="width:13px;height:13px"></i></button>
+        <button class="act-btn" onclick="event.stopPropagation()"><i data-lucide="more-horizontal" style="width:13px;height:13px"></i></button>
+      </div></td>
+    </tr>`;
+  }).join('');
+  document.getElementById('inv-info').textContent=`1–${d.length} of ${d.length} invoice${d.length!==1?'s':''}`;
+  lucide.createIcons();
+}
+
+function filterInv(f){
+  invFilter=invFilter===f?'all':f;
+  ['confirm','overdue','unpaid','paid'].forEach(k=>{
+    document.getElementById('isc-'+k)?.classList.toggle('active',k===invFilter||(invFilter==='all'&&k==='confirm'));
+  });
+  renderInv();
+}
+function searchInv(q){invSearch=q.toLowerCase();renderInv();}
+
+/* ── Invoice modal ── */
+let _currentInv=null;
+function openInvModal(id){
+  const r=INVOICES.find(x=>x.id===id); if(!r) return;
+  _currentInv=r;
+  const isPaid=r.status==='paid', isConfirm=r.status==='confirm';
+  const email=(CUST_INFO[r.cust]||{}).email||'—';
+
+  document.getElementById('modal-num').textContent=r.num;
+  document.getElementById('modal-status-badge').innerHTML=`<span class="pill ${STATUS_PILL[r.status]||''}">${STATUS_LABEL[r.status]||r.status}</span>`;
+  document.getElementById('modal-amount').textContent=r.amt;
+  document.getElementById('modal-due').textContent=isPaid?`Paid on ${r.paidDate||r.due}`:isConfirm?'Awaiting confirmation':`Due ${r.due}`;
+  document.getElementById('modal-cust-avatar').textContent=ini(r.cust);
+  document.getElementById('modal-cust-avatar').style.background=vc(r.cust);
+  document.getElementById('modal-cust-name').textContent=r.cust;
+  document.getElementById('modal-inv-num').textContent=r.num;
+  document.getElementById('modal-email').textContent=email;
+  document.getElementById('modal-cadence').textContent=r.cadence;
+  document.getElementById('modal-inv-date').textContent=r.invDate;
+  document.getElementById('modal-due-date').textContent=r.due;
+
+  // Confirm accordion
+  const accConf=document.getElementById('acc-confirm');
+  accConf.style.display=isConfirm?'block':'none';
+  if(isConfirm){
+    document.getElementById('confirm-tx-amt').textContent=`+${r.confirmTxAmt||r.amt}`;
+    document.getElementById('confirm-tx-date').textContent=r.confirmTxDate||r.due;
+    document.getElementById('confirm-tx-from').textContent=`From: ${r.confirmTxFrom||r.cust}`;
+    document.getElementById('confirm-actions').style.display='flex';
+    document.getElementById('confirm-success').style.display='none';
+  }
+
+  // Payment accordion
+  const accPay=document.getElementById('acc-payment');
+  accPay.style.display=isPaid?'block':'none';
+  if(isPaid){
+    document.getElementById('payment-amount').textContent=r.amt;
+    document.getElementById('payment-date').textContent=r.paidDate||r.due;
+    document.getElementById('payment-tx-link').dataset.invNum = r.num;
+    document.getElementById('unlink-section').innerHTML=`<button onclick="toggleUnlink()" style="font-size:12px;color:var(--fg-light);background:none;border:none;cursor:pointer;font-family:var(--font-body);padding:0;text-decoration:underline;text-underline-offset:2px">Wrong transaction? Unlink payment</button>`;
+    document.getElementById('unlink-confirm').style.display='none';
+  }
+
+  // QB section
+  const body=document.getElementById('qb-section-body');
+  const fmtField=(l,v)=>`<div class="inv-detail-row" style="padding:7px 0"><span class="inv-detail-label" style="font-size:12px;width:120px">${l}</span><span class="inv-detail-value" style="font-size:12.5px">${v}</span></div>`;
+  const payFields=`<div style="border-top:1px solid var(--bg-border-soft);margin-top:8px;padding-top:4px">${fmtField('Income Account','RHOINC – Rho Uncategorized Income')}${fmtField('Customer',r.cust)}${fmtField('Amount',r.amt)}${fmtField('Date',r.paidDate||r.due)}</div>`;
+
+  if(!r.custQb){
+    body.innerHTML=`<div class="inv-qb-note warn"><i data-lucide="alert-triangle" style="width:13px;height:13px;flex-shrink:0;margin-top:1px"></i><div>Customer not in QuickBooks — invoice can't sync until the customer is added. <a href="#" class="link" onclick="event.preventDefault();showScreen('settings')">Enable Customer Sync →</a></div></div>`;
+  } else if(isConfirm){
+    body.innerHTML=`<div class="inv-qb-sync-rows"><div class="inv-qb-sync-row" style="color:var(--fg-positive)"><i data-lucide="check-circle" style="width:13px;height:13px"></i>Invoice synced to QuickBooks</div><div class="inv-qb-sync-row" style="color:var(--fg-info)"><i data-lucide="clock" style="width:13px;height:13px"></i>Payment match detected — confirm above to sync</div></div><div class="inv-qb-note info"><i data-lucide="info" style="width:13px;height:13px;flex-shrink:0;margin-top:1px"></i><div style="font-size:12px">QuickBooks won't update until you confirm the match. Once confirmed, the invoice will be marked as paid in QuickBooks.</div></div>`;
+  } else if(!isPaid){
+    body.innerHTML=`<div class="inv-qb-sync-rows"><div class="inv-qb-sync-row" style="color:var(--fg-positive)"><i data-lucide="check-circle" style="width:13px;height:13px"></i>Invoice synced to QuickBooks</div></div><div class="inv-qb-note info"><i data-lucide="info" style="width:13px;height:13px;flex-shrink:0;margin-top:1px"></i><div style="font-size:12px">Payment syncs automatically when a matching Rho transaction is received. If paid outside Rho, use <strong>Mark as paid</strong> to update the invoice status in QuickBooks.</div></div>`;
+  } else if(r.payQb){
+    body.innerHTML=`<div class="inv-qb-sync-rows"><div class="inv-qb-sync-row" style="color:var(--fg-positive)"><i data-lucide="check-circle" style="width:13px;height:13px"></i>Invoice synced to QuickBooks</div><div class="inv-qb-sync-row" style="color:var(--fg-positive)"><i data-lucide="check-circle" style="width:13px;height:13px"></i>Payment synced to QuickBooks</div><a href="#" class="link" style="font-size:12px;color:var(--fg-positive);display:inline-flex;align-items:center;gap:4px;padding-left:19px"><i data-lucide="external-link" style="width:11px;height:11px"></i>View in QuickBooks</a></div>${payFields}`;
+  } else {
+    body.innerHTML=`<div class="inv-qb-sync-rows"><div class="inv-qb-sync-row" style="color:var(--fg-positive)"><i data-lucide="check-circle" style="width:13px;height:13px"></i>Invoice synced to QuickBooks</div><div class="inv-qb-sync-row" style="color:var(--fg-light)"><i data-lucide="clock" style="width:13px;height:13px"></i>Payment sync pending — <a href="#" class="link" style="margin-left:2px" onclick="event.preventDefault();openViewTransaction('${r.num}')">View transaction →</a></div></div>${payFields}`;
+  }
+
+  // Footer
+  document.getElementById('modal-send-btn').style.display=isConfirm?'none':'flex';
+  document.getElementById('modal-action-btn').style.display=isConfirm?'none':'inline-flex';
+  document.getElementById('modal-action-btn').innerHTML=isPaid?'<i data-lucide="rotate-ccw" style="width:13px;height:13px"></i>Mark as unpaid':'<i data-lucide="check-circle" style="width:13px;height:13px"></i>Mark as paid';
+  const markNote=document.getElementById('mark-paid-note');
+  if(markNote) markNote.style.display=(isPaid||isConfirm)?'none':'block';
+
+  // Preview
+  document.getElementById('preview-num').textContent=r.num;
+  document.getElementById('preview-status').innerHTML=`<span class="pill ${STATUS_PILL[r.status]||''}">${STATUS_LABEL[r.status]||r.status}</span>`;
+  document.getElementById('preview-to').textContent=r.cust;
+  document.getElementById('preview-to-detail').textContent=email;
+  document.getElementById('preview-items').innerHTML=`<tr><td>${r.item}</td><td>${r.qty}</td><td>${r.unitPrice}</td><td>${r.amt}</td></tr>`;
+  document.getElementById('preview-subtotal').textContent=r.amt;
+  document.getElementById('preview-total').textContent=r.amt;
+
+  document.getElementById('inv-overlay').classList.add('open');
+  document.getElementById('cust-panel').classList.remove('open');
+  lucide.createIcons();
+}
+
+function closeInvModal(){ document.getElementById('inv-overlay').classList.remove('open'); }
+
+function openViewTransaction(invoiceNum) {
+  // Close invoice modal, navigate to accounting, open the matching drawer
+  closeInvModal();
+  showScreen('accounting');
+  // Small delay to let the screen render before opening the drawer
+  setTimeout(() => {
+    const tx = ROWS.find(r => r.invoiceNum === invoiceNum);
+    if (tx) openDrawer(tx.id);
+  }, 200);
+}
+
+function confirmPayment(){
+  document.getElementById('confirm-actions').style.display='none';
+  const s=document.getElementById('confirm-success'); s.style.display='flex'; lucide.createIcons();
+  setTimeout(()=>{
+    document.getElementById('modal-due').textContent='Paid · syncing to QuickBooks';
+    document.getElementById('modal-status-badge').innerHTML='<span class="pill pill-paid">Paid</span>';
+    document.getElementById('preview-status').innerHTML='<span class="pill pill-paid">Paid</span>';
+    document.getElementById('qb-section-body').innerHTML='<div class="inv-qb-sync-rows"><div class="inv-qb-sync-row" style="color:var(--fg-positive)"><i data-lucide="check-circle" style="width:13px;height:13px"></i>Invoice synced to QuickBooks</div><div class="inv-qb-sync-row" style="color:var(--fg-light)"><i data-lucide="loader" style="width:13px;height:13px"></i>Payment syncing to QuickBooks…</div></div>';
+    document.getElementById('modal-send-btn').style.display='flex';
+    document.getElementById('modal-action-btn').style.display='inline-flex';
+    document.getElementById('modal-action-btn').innerHTML='<i data-lucide="rotate-ccw" style="width:13px;height:13px"></i>Mark as unpaid';
+    lucide.createIcons();
+  },1400);
+}
+function rejectPayment(){
+  document.getElementById('confirm-actions').innerHTML='<div style="padding:10px 12px;background:var(--bg-warn-light);border:1px solid #F5DFA0;border-radius:var(--r-md);font-size:12.5px;color:var(--fg-warning);line-height:1.5">Match rejected. The transaction remains as an unmatched bank deposit. This invoice stays unpaid.</div>';
+}
+function toggleAcc(h){const b=h.nextElementSibling,ch=h.querySelector('.inv-acc-chev'),c=b.classList.contains('collapsed');b.classList.toggle('collapsed');if(ch)ch.style.transform=c?'':'rotate(-90deg)';}
+function toggleUnlink(){document.getElementById('unlink-confirm').style.display=document.getElementById('unlink-confirm').style.display==='none'?'block':'none';}
+function confirmUnlink(){document.getElementById('unlink-confirm').style.display='none';document.getElementById('unlink-section').innerHTML='<span style="font-size:12px;color:var(--fg-positive);display:flex;align-items:center;gap:4px"><i data-lucide="check-circle" style="width:12px;height:12px"></i>Payment unlinked — will re-sync as bank deposit</span>';lucide.createIcons();}
+function goToCustomer(){const r=_currentInv;if(!r)return;const info=CUST_INFO[r.cust]||{};const panel=document.getElementById('cust-panel');document.getElementById('cpanel-avatar').textContent=ini(r.cust);document.getElementById('cpanel-avatar').style.background=vc(r.cust);document.getElementById('cpanel-name').textContent=r.cust;document.getElementById('cpanel-title').textContent=r.cust;document.getElementById('cpanel-email').textContent=info.email||'—';document.getElementById('cpanel-open').textContent=info.open?`${info.open} invoices`:'—';document.getElementById('cpanel-outstanding').textContent=info.outstanding||'—';document.getElementById('cpanel-qb-badge').innerHTML=info.qb?'<span class="badge badge-synced" style="font-size:11px">Synced to QB</span>':'<span class="badge badge-not-synced" style="font-size:11px">Not synced</span>';panel.classList.add('open');lucide.createIcons();}
+function closeCustPanel(){document.getElementById('cust-panel').classList.remove('open');}
+
+/* ── Accounting table ── */
+let acctFilter='all', acctSearch='';
+function fmtAmt(a,tk){const n=parseFloat(a),s=n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});return tk==='invoice'?`+$${s}`:`-$${s}`;}
+
+function renderAcctRow(r){
+  const t=TYPE[r.tk],s=SYNC[r.sync];
+  const iconEl=r.tk==='invoice'?INV_ICON(13):`<i data-lucide="${t.icon}" style="width:13px;height:13px"></i>`;
+  const displaySub=r.tk==='banking'?'Internal':r.tk==='reimb'?'Expense report':r.sub;
+  const entity=r.tk==='invoice'?r.cust:(r.vend||'');
+  return `<tr data-id="${r.id}" onclick="openDrawer(${r.id})">
+    <td onclick="event.stopPropagation()"><div class="cb" onclick="event.stopPropagation()"></div></td>
+    <td style="color:var(--fg-standard);font-size:13px">${r.date}</td>
+    <td><div style="display:flex;align-items:center;gap:7px">
+      <div class="vendor-avatar" style="background:${vc(r.vendor)};color:#fff;width:24px;height:24px">${ini(r.vendor)}</div>
+      <span style="font-weight:500;font-size:13px;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.vendor}</span>
+    </div></td>
+    <td class="cell-amount${r.tk==='invoice'?' inflow':''}">${fmtAmt(r.amount,r.tk)}</td>
+    <td><div class="cell-type">
+      <div class="type-icon ${t.cls}">${iconEl}</div>
+      <div class="type-text"><span class="type-label">${t.label}</span><span class="type-sub">${displaySub}</span></div>
+    </div></td>
+    <td>${r.attach?'<i data-lucide="paperclip" style="width:12px;height:12px;color:var(--fg-light)"></i>':dash}</td>
+    <td><span class="badge ${s.cls}">${s.label}</span></td>
+    <td class="c-memo" style="color:var(--fg-light);font-size:12.5px">${r.memo||dash}</td>
+    <td class="c-qba"><div class="attr-cell${r.acct?'':' empty'}"><span>${r.acct||'Add account'}</span><i data-lucide="chevron-down" class="caret"></i></div></td>
+    <td class="c-cls"><div class="attr-cell${r.cls?'':' empty'}"><span>${r.cls||'Add class'}</span><i data-lucide="chevron-down" class="caret"></i></div></td>
+    <td class="c-entity"><div class="attr-cell${entity?'':' empty'}"><span>${entity||'Add entity'}</span><i data-lucide="chevron-down" class="caret"></i></div></td>
+    <td onclick="event.stopPropagation()"><button class="row-action"><i data-lucide="more-horizontal" style="width:14px;height:14px"></i></button></td>
+  </tr>`;
+}
+
+function renderAcct(){
+  let d=ROWS;
+  if(acctFilter==='error') d=d.filter(r=>r.sync==='error');
+  if(acctFilter==='not-synced') d=d.filter(r=>r.sync==='not-synced'||r.sync==='update-required');
+  if(acctFilter==='skipped') d=d.filter(r=>r.sync==='skipped');
+  if(acctSearch) d=d.filter(r=>r.vendor.toLowerCase().includes(acctSearch));
+  const tbody=document.getElementById('acct-tbody');
+  if(!tbody) return;
+  tbody.innerHTML=d.map(renderAcctRow).join('');
+  document.getElementById('acct-info').textContent=`1–${d.length} of ${d.length} transactions`;
+  lucide.createIcons();
+}
+function filterAcct(f){
+  acctFilter=f;
+  ['error','not-synced','all','skipped'].forEach(k=>document.getElementById('sc-'+k)?.classList.toggle('active',k===f));
+  renderAcct();
+}
+function searchAcct(q){acctSearch=q.toLowerCase();renderAcct();}
+
+/* ── Transaction drawer (exact from accounting.html) ── */
+function openDrawer(id){
+  const r=ROWS.find(x=>x.id===id); if(!r) return;
+  const t=TYPE[r.tk],s=SYNC[r.sync];
+  const isSynced=r.sync==='synced',isError=r.sync==='error',isInvoice=r.tk==='invoice';
+  const amt=fmtAmt(r.amount,r.tk);
+
+  let errBanner='';
+  if(isError){
+    const msg=r.errType==='closed-period'
+      ?`This payment was previously synced as a deposit. It can't be reclassified because the <strong>April 2026</strong> period is closed in QuickBooks. <a href="#" class="link" style="color:var(--fg-negative)">Reopen the period in QuickBooks</a>, then re-sync.`
+      :`Invalid accounting attribute reference: Account not found in QuickBooks. <a href="#" class="link" style="color:var(--fg-negative)">Refresh attributes</a> and try again.`;
+    errBanner=`<div class="error-banner"><i data-lucide="alert-circle" style="width:15px;height:15px" class="icon"></i><div><strong style="display:block;margin-bottom:2px">Sync error</strong>${msg}</div></div>`;
+  }
+
+  const reclassNote=r.reclassified?`<div style="margin:8px 12px 12px;padding:10px 14px;background:var(--bg-muted);border:1px solid var(--bg-border);border-radius:var(--r-lg);font-size:12.5px;display:flex;align-items:flex-start;gap:8px;"><i data-lucide="info" style="width:14px;height:14px;color:var(--fg-light);flex-shrink:0;margin-top:1px"></i><span style="color:var(--fg-standard);line-height:1.5">Reclassified from <strong>Banking Deposit</strong> to <strong>Invoice Payment</strong> on ${r.reclassDate} — matched to Invoice <a href="invoicing.html" class="link">${r.invoiceNum}</a>.</span></div>`:'' ;
+
+  const invoiceSection=isInvoice?`<div class="drawer-section"><div class="section-header" onclick="toggleSection(this)"><span class="section-title">${INV_ICON(14)} Invoice</span><i data-lucide="chevron-down" style="width:14px;height:14px;color:var(--fg-light)"></i></div><div class="section-body"><div class="bill-chip"><div class="bill-chip-icon" style="background:var(--bg-purple-light);color:var(--fg-purple)">${INV_ICON(13)}</div><div><div class="bill-chip-label">${r.invoiceNum}</div><div class="bill-chip-sub">${r.cust} · $${parseFloat(r.amount).toLocaleString('en-US',{minimumFractionDigits:2})}</div></div><i data-lucide="external-link" style="width:12px;height:12px;color:var(--fg-light);margin-left:auto"></i></div><div style="display:flex;align-items:center;gap:10px;padding:6px 0"><a href="#" class="link" style="font-size:12.5px;display:flex;align-items:center;gap:4px"><i data-lucide="user" style="width:12px;height:12px"></i>View customer</a><span style="color:var(--fg-subdued)">·</span><a href="#" class="link" style="font-size:12.5px;display:flex;align-items:center;gap:4px;color:#1A7F3C"><i data-lucide="external-link" style="width:12px;height:12px"></i>View in QuickBooks</a></div><div style="border-top:1px solid var(--bg-border-soft);padding-top:8px;padding-bottom:2px"><button onclick="document.getElementById('drawer-unlink-confirm').style.display=document.getElementById('drawer-unlink-confirm').style.display==='none'?'block':'none'" style="font-size:12px;color:var(--fg-negative);background:none;border:none;cursor:pointer;font-family:var(--font-body);padding:0;display:flex;align-items:center;gap:5px"><i data-lucide="link-2-off" style="width:12px;height:12px"></i>Unlink from invoice</button><div id="drawer-unlink-confirm" style="display:none;margin-top:8px;padding:10px 12px;background:var(--bg-warn-light);border:1px solid #F5DFA0;border-radius:var(--r-lg);font-size:12.5px"><div style="font-weight:600;color:var(--fg-warning);margin-bottom:3px">Unlink this payment?</div><div style="color:var(--fg-standard);line-height:1.5;margin-bottom:8px">The QB Payment object will be deleted and this transaction will re-sync as a bank deposit on the next sync cycle. The linked invoice returns to unpaid.</div><div style="display:flex;gap:6px"><button class="btn" style="font-size:12px;background:var(--fg-negative);color:#fff;border-color:var(--fg-negative)">Unlink</button><button class="btn" style="font-size:12px" onclick="document.getElementById('drawer-unlink-confirm').style.display='none'">Cancel</button></div></div></div></div></div>`:'' ;
+
+  const qbEntityRow=isInvoice
+    ?`<div class="detail-row"><span class="detail-label">Customer</span><span class="detail-value">${r.cust}</span></div>`
+    :`<div class="detail-row"><span class="detail-label">Vendor</span><div class="detail-value editable${r.vend?'':' empty'}"><span>${r.vend||'Add vendor'}</span><i data-lucide="chevron-down" style="width:12px;height:12px;color:var(--fg-subdued);margin-left:auto"></i></div></div>`;
+
+  document.getElementById('drawer').innerHTML=`
+    <div class="drawer-top"><div class="drawer-top-header"><div><div class="drawer-amount${isInvoice?' inflow':''}">${amt}</div><div class="drawer-memo">${r.memo||r.sub}</div></div><button class="drawer-close-btn" onclick="closeDrawer()"><i data-lucide="x" style="width:15px;height:15px"></i></button></div></div>
+    ${errBanner}${reclassNote}
+    ${r.sync==='update-required'?`<div class="sync-card"><div class="sync-card-inner"><div class="sync-card-status"><span class="badge badge-update">Update required</span><span class="sync-when">Previously synced as Deposit</span></div><div class="tooltip-wrap"><button class="btn btn-primary" style="font-size:12.5px" onclick="doResync(this)"><i data-lucide="refresh-cw" style="width:13px;height:13px"></i>Re-sync now</button><div class="tooltip-box">Re-syncing will delete the existing Deposit in QuickBooks and replace it with an Invoice Payment linked to ${r.invoiceNum}.</div></div></div><div class="sync-card-sep"></div><div class="skip-row"><span class="skip-label"><i data-lucide="info" style="width:13px;height:13px"></i>Auto-sync is on</span></div></div>`
+      :isSynced?`<div class="sync-card"><div class="sync-card-inner"><div class="sync-card-status"><span class="badge badge-synced">Synced</span><span class="sync-when">Synced 3 days ago</span></div><button class="sync-now-btn">Sync now</button></div><div class="sync-card-sep"></div><div class="skip-row"><span class="skip-label"><i data-lucide="skip-forward" style="width:13px;height:13px"></i>Skip sync</span><label class="toggle-switch" style="transform:scale(0.85)"><input type="checkbox"><span class="toggle-track"></span></label></div></div>`
+      :`<div class="sync-card"><div class="sync-card-inner"><div class="sync-card-status"><span class="badge ${s.cls}">${s.label}</span></div><button class="sync-now-btn" ${isError?'style="color:var(--fg-negative)"':''}>Retry</button></div></div>`}
+    <div class="upload-card"><button class="upload-btn"><i data-lucide="upload" style="width:13px;height:13px"></i>Select Files</button><div class="file-req">Or drag &amp; drop · <a href="#" class="link">File requirements</a> <span class="file-req-dot"></span></div></div>
+    ${invoiceSection}
+    <div class="drawer-section"><div class="section-header" onclick="toggleSection(this)"><span class="section-title"><i data-lucide="info" style="width:14px;height:14px;color:var(--fg-light)"></i>Transaction Details</span><i data-lucide="chevron-down" style="width:14px;height:14px;color:var(--fg-light)"></i></div><div class="section-body"><div class="detail-row"><span class="detail-label">Date</span><span class="detail-value">${r.date}</span></div><div class="detail-row"><span class="detail-label">Type</span><span class="detail-value">${t.label}</span></div><div class="detail-row"><span class="detail-label">To / From</span><span class="detail-value">${r.vendor}</span></div><div class="detail-row"><span class="detail-label">Account</span><span class="detail-value">Checking · •••• 6951</span></div></div></div>
+    <div class="drawer-section"><div class="section-header" onclick="toggleSection(this)"><span class="section-title"><i data-lucide="tag" style="width:14px;height:14px;color:var(--fg-light)"></i>Rho Attributes</span><i data-lucide="chevron-down" style="width:14px;height:14px;color:var(--fg-light)"></i></div><div class="section-body collapsed"><div class="detail-row"><span class="detail-label">Department</span><span class="detail-value empty">Add department</span></div><div class="detail-row"><span class="detail-label">Labels</span><span class="detail-value empty">Add labels</span></div></div></div>
+    <div class="drawer-section"><div class="section-header" onclick="toggleSection(this)"><span class="section-title"><i data-lucide="book-open" style="width:14px;height:14px;color:var(--fg-light)"></i>QuickBooks Attributes</span><i data-lucide="chevron-down" style="width:14px;height:14px;color:var(--fg-light)"></i></div><div class="section-body"><div class="detail-row"><span class="detail-label">GL Account</span><div class="detail-value editable"><span>${r.acct||'Add account'}</span><i data-lucide="chevron-down" style="width:12px;height:12px;color:var(--fg-subdued);margin-left:auto"></i></div></div>${qbEntityRow}<div class="detail-row"><span class="detail-label">Class</span><div class="detail-value editable${r.cls?'':' empty'}"><span>${r.cls||'Add class'}</span><i data-lucide="chevron-down" style="width:12px;height:12px;color:var(--fg-subdued);margin-left:auto"></i></div></div><div class="detail-row"><span class="detail-label">Date</span><span class="detail-value">${r.date}</span></div><div class="detail-row"><span class="detail-label">Amount</span><span class="detail-value">${amt}</span></div></div></div>`;
+
+  document.getElementById('overlay').classList.add('open');
+  document.getElementById('drawer').classList.add('open');
+  lucide.createIcons();
+}
+
+function closeDrawer(){document.getElementById('overlay').classList.remove('open');document.getElementById('drawer').classList.remove('open');}
+function toggleSection(h){const b=h.nextElementSibling;b.classList.toggle('collapsed');}
+function doResync(btn){btn.disabled=true;btn.innerHTML='<i data-lucide="loader" style="width:13px;height:13px"></i>Re-syncing…';lucide.createIcons();setTimeout(()=>{btn.closest('.sync-card').innerHTML='<div class="sync-card-inner"><div class="sync-card-status"><span class="badge badge-synced">Synced</span><span class="sync-when">Just now</span></div></div>';lucide.createIcons();},1200);}
+
+function onCustSyncChange(el){document.getElementById('cust-sync-status').style.display=el.checked?'flex':'none';}
+
+/* ── Deep link: ?open=INV-XXXX ── */
+const params=new URLSearchParams(location.search);
+if(params.get('open')){
+  const num=params.get('open');
+  const inv=INVOICES.find(r=>r.num===num);
+  if(inv){ showScreen('invoices'); setTimeout(()=>openInvModal(inv.id),100); }
+}
+
+/* ── Init ── */
+showScreen('invoices');
+</script>
+<button id="proto-fix-btn" onclick="protoFixPreview()">⊞ Fix preview</button><script>function protoFixPreview(){var b=document.getElementById("proto-fix-btn");try{window.resizeTo(1440,900);}catch(e){}document.documentElement.style.minWidth="1440px";b.classList.add("fixed");b.textContent="✓ Fixed";setTimeout(function(){b.classList.remove("fixed");b.textContent="Fix preview";document.documentElement.style.minWidth="";},2000);}</script></body>
+</html>
